@@ -1,79 +1,55 @@
-# Mappy
-[![Download count](https://img.shields.io/endpoint?url=https://qzysathwfhebdai6xgauhz4q7m0mzmrf.lambda-url.us-east-1.on.aws/Mappy)](https://github.com/MidoriKami/Mappy)
+# Mappy Atlas
 
-Mappy is a XivLauncher/Dalamud plugin.
+**English** · [Русский](README.ru.md)
 
-Mappy is a total replacement plugin for the ingame main map.
-Mappy offers a lot of customization options such as enabling and disabling specific icons, configuring colors of tooltips, or displayed areas.
+Mappy Atlas is a map replacement for Final Fantasy XIV and Dalamud. I originally built it for personal use. **Inspired by OpenMap for WoW Forever**, this fork of Mappy lets you explore a region, zoom into a zone and preview where a ferry, airship or chocobo will take you.
 
-Integrates seamlessly into the games built in functions, for example pressing `m` will open Mappy instead of the built in game map.
+**0.9.0 · experimental · Windows · Dalamud API 15**  
+This is an independent community fork. Please report Atlas issues here instead of contacting the upstream maintainers.
 
-> [!IMPORTANT]  
-> Mappy is not intended to replace the Minimap, there are many functions of the Minimap that Mappy does not replicate.
+## Install
 
-## Map Window
+1. Install XIVLauncher and enable Dalamud. Disable Mappy, Gratis and other map replacements before loading Atlas.
+2. In this repository’s **Releases**, download the **MappyAtlas-0.9.0.zip** binary asset. Extract the entire archive into a permanent folder. The automatic GitHub source archives require a build.
+3. In FFXIV, open **/xlsettings → Experimental → Dev Plugin Locations**. Add the full path to **MappyAtlas.dll**, click **+** and save.
+4. Open **/xlplugins → Dev Tools → Installed Dev Plugins**, enable **Mappy Atlas** and press **M**. If prompted about spoilers, hold Ctrl + Shift while clicking **I understand**.
 
-The main feature of this plugin is the map window itself. It is rendered via ImGui as an overlay ontop of the game UI.
-One major benefit of this is when you have Dalamud's Multi-Monitor Mode enabled, you can move Mappy onto another display.
+For updates, disable Atlas, replace the extracted files in the same folder and re-enable it. To revert, disable Atlas, remove the dev path and enable your previous map plugin. There is no automatic updater in this distribution.
 
-Among many customization options you can configure Mappy to suit your needs and preferences.
+## Explore the map
 
-![image](https://github.com/user-attachments/assets/23cc5cd9-f20b-4298-8aea-1c1942b4f29b)
+| Action | Result |
+| --- | --- |
+| Click a region name on the world map | Fit the whole region. The wheel only zooms the world map. |
+| Scroll over a region or zone | Zoom between map levels. Reverse the wheel immediately to go back. |
+| Click a zone, exit arrow or destination label | Open the destination. A gold pulse marks a matched entrance. |
+| Click a quest | Focus its location when the client supplies a matching target. |
+| Hover a supported transport icon | See destinations. Click to preview a single route or choose from a list. No travel or payment occurs. |
+| Click an aetheryte | Review the current gil quote. Only **Yes** requests teleportation. |
 
-### Simple Context Menu
+**Zoom Options** controls quest zoom, icon sizes, glow and label size. **Map transitions** controls the thresholds, the zoom-based local blend and the separate timed fade. Disable **Lock Center on Map** if you want to focus on arrival points.
 
-Upon right clicking anywhere on the map, you will see a context menu that shows some additional actions you can perform.
+## Coverage and limitations
 
-No more will you have to remember "wait was it alt + click to place a flag???"
+- 18 region maps and 81 linked local maps in the tested game data. Alignment is approximate. Multiple entrances are matched by spatial order.
+- Example: click Sweetbloom Pier in East Shroud to see Westshore Pier in Old Gridania. The return pier has multiple destinations.
+- 90 porter stops, 29 ferry departure markers and 7 airship departure markers. Porter destinations come from the client tables. Ferry and airship links are curated. See the [official Gold Saucer travel guide](https://eu.finalfantasyxiv.com/lodestone/playguide/contentsguide/goldsaucer/).
+- Routes are previews. They may require story progress or unlocked stops. Coverage is partial and the plugin does not check personal eligibility. Coordinates and English names were checked against game data. In-game rendering and every route have not been independently verified.
+- English is the default for Atlas prompts. Russian prompts follow Cyrillic game data. Most settings are in English. No translation patch is required.
 
-![image](https://github.com/user-attachments/assets/fba25c3c-0858-4f77-8ff1-0c169d401558)
+Square Enix prohibits third-party tools. See its [official notice](https://na.finalfantasyxiv.com/lodestone/topics/detail/36c4d699763603fadd2e61482b0c5d56cb2e4547) before installing.
 
+## Build and test
 
-## Search Window
+Use Windows, .NET 10 SDK and the Dalamud API 15 development assemblies in the XIVLauncher dev directory. KamiLib is included. From the repository root in PowerShell run
 
-Pressing the search button in the main ui will open a map search window that allows you to search for any 
-Map, Aetheryte, Point of Interest, or Aethernet to easily navigate to any map you wish.
+~~~powershell
+dotnet build Mappy/Mappy.csproj -c Release -p:Platform=x64
+dotnet run --project tests/Routes.csproj -- "D:\Games\FFXIV\game\sqpack"
+~~~
 
-Points of Interest will focus the map on the exact location of the point of interest.
+Replace the example path with your local game data directory. The test reads English data without launching the game. The DLL and dependencies are in **Mappy/bin/x64/Release**. Keep the complete set of DLLs and JSON files together.
 
-Unfortunately the other search types don't include sufficient information to be able to center the map on them.
+## Credits and license
 
-![image](https://github.com/user-attachments/assets/c34824be-0e11-4bff-a423-f18dd247433f)
-
-## Configuration Window
-
-Mappys configuration window allows you to customize the displayed map features however you like.
-
-> [!TIP]
-> I have done my best to set reasonable defaults for settings, but it is up to you to tailor your experience to be how you would like.
-
-### Icon Settings
-
-The main way that you can tailor your map to suit your needs is via the Icon Settings, here you can configure what icons show, how big they are, what color they are, and more.
-
-You can configure any icon that the map has ever shown you, as you use Mappy more icons will become available as Mappy discovers them.
-
-![image](https://github.com/user-attachments/assets/3f9bff5f-5ca3-4728-a1d7-6c19dcea262e)
-
-## Quest List Window
-
-Accessible from the context menu, the Quest List Window will show you all of the quests that you have accepted, and all the quests that are available to be claimed in the current area.
-
-Clicking on any of these entries will focus the map on that specific quest.
-
-| Accepted  | Unaccepted   |
-|---|---|
-| ![image](https://github.com/user-attachments/assets/4f40aa42-f7ab-4cb6-b1b2-7b838227142a)  | ![image](https://github.com/user-attachments/assets/127d6052-533a-47b2-8c3d-ba32033c4317)  |
-
-## Fate List Window
-
-Accessible from the context menu, the Fate List Window will show you all of the Fates that are currently active in the current area.
-
-Fates that are expiring soon will have their named colored, and slowly fade from green to red the closer they get to expiring.
-
-Fates with exp bonuses will have "Exp Bonus!" displayed.
-
-Clicking on any entry in the Fate List Window will center the map on that fate.
-
-![image](https://github.com/user-attachments/assets/eb41dc11-87e5-4198-afb6-f394c18b75ab)
-
+Based on [Mappy by MidoriKami and harbingerftw](https://github.com/harbingerftw/Mappy/tree/37bb2d1c1eb4a3af068b210825d228042c93e1ec) and [MappyLib](https://github.com/harbingerftw/MappyLib/tree/da6ab37ee3e63978673d1eee1f683b42d3e85960). Atlas changes include map transitions, labels, quest and travel interactions, and route previews. [GNU AGPL v3 or later](LICENSE) · [KamiLib license](KamiLib/LICENSE). Map textures are loaded from your local game installation.
