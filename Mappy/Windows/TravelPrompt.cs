@@ -107,12 +107,16 @@ internal sealed class TravelPrompt
             ImGui.Dummy(new Vector2(0,8*unit));
             var gap=22*unit;
             var size=new Vector2(global::System.Math.Min(130*unit,(body-gap)*.5f),global::System.Math.Max(30*unit,ImGui.GetTextLineHeight()+6*unit));
-            ImGui.SetCursorPosX((width-2*size.X-gap)*.5f);
-            bool confirm;
-            using(var disabled=ImRaii.Disabled(!quote.HasValue))
+            bool confirm=false;
+            if(quote.HasValue){
+                ImGui.SetCursorPosX((width-2*size.X-gap)*.5f);
                 confirm=Choice(ru?"Да":"Yes",size,unit);
-            ImGui.SameLine(0,gap);
-            if(Choice(ru?"Нет":"No",size,unit)||close||ImGui.IsKeyPressed(ImGuiKey.Escape)){
+                ImGui.SameLine(0,gap);
+            }else{
+                ImGui.SetCursorPosX((width-size.X)*.5f);
+            }
+            var dismiss=quote.HasValue ? (ru?"Нет":"No") : "OK";
+            if(Choice(dismiss,size,unit)||close||ImGui.IsKeyPressed(ImGuiKey.Escape)){
                 Cancel();ImGui.CloseCurrentPopup();
             }else if(confirm && quote.HasValue){
                 var live=Price();
