@@ -3,9 +3,9 @@ using Mappy.Windows;
 
 if(args.Length!=1)throw new ArgumentException("Pass the path to game/sqpack.");
 using var data=new Lumina.GameData(args[0],new Lumina.LuminaOptions { DefaultExcelLanguage=Lumina.Data.Language.English });
-var maps=data.GetExcelSheet<Map>();
-var markers=data.GetSubrowExcelSheet<MapMarker>();
-var stands=data.GetExcelSheet<ChocoboTaxiStand>();
+var maps=data.GetExcelSheet<Map>() ?? throw new Exception("Missing English sheet");
+var markers=data.GetSubrowExcelSheet<MapMarker>() ?? throw new Exception("Missing English sheet");
+var stands=data.GetExcelSheet<ChocoboTaxiStand>() ?? throw new Exception("Missing English sheet");
 var graph=new TransportRoutes(id=>maps.GetRow(id),id=>stands.TryGetRow(id,out var s)?s:null);
 if(maps.GetRow(89).PlaceName.Value.Name.ExtractText()!="The Black Shroud")throw new Exception("English data missing");
 foreach(var group in graph.Routes.GroupBy(r=>r.Key.Icon)){
@@ -21,3 +21,4 @@ var pier=graph.Find(5,60456,new(446,1094))!;
 if(graph.Routes[pier].Single().Map!=3)throw new Exception("Sweetbloom Pier");
 foreach(var s in graph.Routes.Keys.Where(x=>x.Map is 2 or 5 or 3))
     Console.WriteLine(s.Label+" -> "+string.Join(", ",graph.Routes[s].Select(x=>x.Label)));
+
