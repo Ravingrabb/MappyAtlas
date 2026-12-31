@@ -9,7 +9,7 @@ namespace Mappy.Windows;
 
 internal sealed class TravelPrompt
 {
-    private const string Popup="Телепортация###MappyAtlasTravel";
+    private const string Popup="###MappyAtlasTravel";
     private uint destination;
     private uint? quote;
     private string name="";
@@ -29,6 +29,7 @@ internal sealed class TravelPrompt
     internal bool Draw(){
         if(open){ImGui.OpenPopup(Popup);open=false;}
         if(!ImGui.IsPopupOpen(Popup)){Cancel();return false;}
+        bool ru=UiLanguage.Russian;
         var unit=ImGuiHelpers.GlobalScale;
         using var rounding=ImRaii.PushStyle(ImGuiStyleVar.WindowRounding,10f*unit);
         using var border=ImRaii.PushColor(ImGuiCol.Border,new Vector4(.79f,.67f,.42f,1));
@@ -40,17 +41,17 @@ internal sealed class TravelPrompt
             if(destination==0){ImGui.CloseCurrentPopup();return true;}
             ImGui.Dummy(new Vector2(430,5)*unit);
             ImGui.PushTextWrapPos(425*unit);
-            ImGui.TextUnformatted(quote.HasValue?$"Телепортироваться в локацию «{name}» за {quote.Value} гил?":$"Телепортация в «{name}» недоступна.");
-            if(quote>0)ImGui.TextUnformatted("При использовании билета на эфирит плата не взимается.");
+            ImGui.TextUnformatted(!ru ? (quote.HasValue ? $"Teleport to {name} for {quote.Value:N0} gil?" : $"Teleport to {name} is unavailable.") : quote.HasValue?$"Телепортироваться в локацию «{name}» за {quote.Value} гил?":$"Телепортация в «{name}» недоступна.");
+            if(quote>0)ImGui.TextUnformatted(!ru ? "An aetheryte ticket waives the fee." : "При использовании билета на эфирит плата не взимается.");
             ImGui.PopTextWrapPos();
             ImGui.Spacing();
             var size=new Vector2(148,32)*unit;
             ImGui.SetCursorPosX(58*unit);
             bool confirm;
             using(var disabled=ImRaii.Disabled(!quote.HasValue))
-                confirm=ImGui.Button("Да",size);
+                confirm=ImGui.Button(ru?"Да":"Yes",size);
             ImGui.SameLine();
-            if(ImGui.Button("Нет",size)||ImGui.IsKeyPressed(ImGuiKey.Escape)){
+            if(ImGui.Button(ru?"Нет":"No",size)||ImGui.IsKeyPressed(ImGuiKey.Escape)){
                 Cancel();ImGui.CloseCurrentPopup();
             }else if(confirm && quote.HasValue){
                 var live=Price();
@@ -63,4 +64,5 @@ internal sealed class TravelPrompt
         return true;
     }
 }
+
 
