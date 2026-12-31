@@ -200,6 +200,8 @@ public class MapFunctionsTab : ITabItem
             configChanged |= ImGui.Checkbox(T("Transport dots on region maps", "Точки транспорта на карте региона"), ref System.SystemConfig.ShowRegionalTransportDots);
             Hint("Gold dots mark chocobos, blue dots mark boats and purple dots mark airships. Hide regional dots and lines together.",
                 "Золотые точки — чокобо, голубые — водный транспорт, фиолетовые — воздушные корабли. Скрывает точки вместе с линиями на карте региона.");
+        }
+        using (ImRaii.Disabled(!System.SystemConfig.ShowTransportRoutes || !System.SystemConfig.ShowRegionalTransportDots)) {
             configChanged |= ImGui.Checkbox(T("Only on hover", "Только при наведении"), ref System.SystemConfig.RoutesOnHover);
             Hint("Hover over a stop to isolate its routes. The list stays visible while choosing a destination.",
                 "Наведите на остановку, чтобы увидеть её маршруты. Линии остаются при выборе направления.");
