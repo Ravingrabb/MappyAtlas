@@ -15,10 +15,10 @@ Create an empty GitHub repository. Run these commands from the local repository 
 ~~~powershell
 git remote add origin https://github.com/YOUR-ACCOUNT/MappyAtlas.git
 git push -u origin main
-git push origin v0.9.0
+git push origin v0.5.4
 ~~~
 
-Create a GitHub pre-release for v0.9.0. Attach MappyAtlas-0.9.0.zip as the binary asset. Keep the corresponding source tag public. GitHub renders README.md by default. Both language links are relative.
+Create a GitHub pre-release for v0.5.4. Attach MappyAtlas-0.5.4.zip as the binary asset. Keep the corresponding source tag public. GitHub renders README.md by default. Both language links are relative.
 
 **Maintaining the fork**
 
