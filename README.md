@@ -2,7 +2,7 @@
 
 **English** · [Русский](README.ru.md)
 
-![Mappy Atlas demo — zooming between local and regional maps](docs/demo.gif)
+![Mappy Atlas demo — zooming between local and regional maps](docs/demo.webp)
 
 Mappy Atlas is a map replacement for Final Fantasy XIV and Dalamud. I originally built it for personal use. **Inspired by OpenMap for WoW Forever**, this fork of Mappy lets you explore a region, zoom into a zone and preview where a ferry, airship or chocobo will take you.
 
