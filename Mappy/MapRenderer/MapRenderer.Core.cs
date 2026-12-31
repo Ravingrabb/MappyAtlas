@@ -25,8 +25,6 @@ public unsafe partial class MapRenderer : IDisposable
     public Vector2 DrawPosition { get; private set; }
 
     private IDalamudTextureWrap? blendedTexture;
-    private bool usedBlend;
-    internal IDalamudTextureWrap? KeepBackground()=>usedBlend?blendedTexture?.CreateWrapSharingLowLevelResource():null;
     private string blendedPath = string.Empty;
 
     public MapRenderer()
@@ -69,7 +67,7 @@ public unsafe partial class MapRenderer : IDisposable
 
     private void DrawBackgroundTexture()
     {
-        usedBlend=AgentMap.Instance()->SelectedMapBgPath.Length!=0;
+        var usedBlend=AgentMap.Instance()->SelectedMapBgPath.Length!=0;
         if (!usedBlend) {
             var texture = Service.TextureProvider.GetFromGame($"{AgentMap.Instance()->SelectedMapPath.ToString()}.tex").GetWrapOrEmpty();
 

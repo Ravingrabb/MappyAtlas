@@ -39,8 +39,6 @@ public enum FadeMode
 public sealed record TransitionSettings(
     float ZoomBlendWidth,
     bool FocusEntrance,
-    bool TimedMapFade,
-    float MapFadeSeconds,
     bool RememberMapZoom,
     bool ReverseWheel,
     float LocalExit,
@@ -52,15 +50,13 @@ public class SystemConfig : CharacterConfiguration
     public bool RussianSettings;
     public TransitionSettings? SavedTransitions;
     public TransitionSettings CaptureTransitions() => new(
-        ZoomBlendWidth, FocusEntrance, TimedMapFade, MapFadeSeconds,
+        ZoomBlendWidth, FocusEntrance,
         RememberMapZoom, ReverseWheel, LocalExit, RegionEnter, RegionFit);
 
     public void ApplyTransitions(TransitionSettings settings)
     {
         ZoomBlendWidth = settings.ZoomBlendWidth;
         FocusEntrance = settings.FocusEntrance;
-        TimedMapFade = settings.TimedMapFade;
-        MapFadeSeconds = settings.MapFadeSeconds;
         RememberMapZoom = settings.RememberMapZoom;
         ReverseWheel = settings.ReverseWheel;
         LocalExit = settings.LocalExit;
@@ -72,16 +68,14 @@ public class SystemConfig : CharacterConfiguration
     public float ZoomSpeed = 0.25f;
     public float RegionPriorityScale = 1.35f;
     public float ZoneLabelScale = .70f;
-    public float LocalExit = .32f;
-    public float RegionEnter = 1.12f;
+    public float LocalExit = .520f;
+    public float RegionEnter = 1.830f;
     public float WorldEnter = 1.12f;
     public float ZoomBlendWidth = .45f;
-    public bool TimedMapFade = true;
     public bool FocusEntrance = true;
-    public float MapFadeSeconds = .36f;
     public bool RememberMapZoom = true;
     public bool ReverseWheel = true;
-    public float RegionFit = 1.08f;
+    public float RegionFit = .900f;
     public float IconScale = 0.50f;
     public bool ShowMiscTooltips = true;
     public bool HideWithGameGui = true;

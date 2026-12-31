@@ -76,7 +76,6 @@ public sealed class MappyPlugin : IDalamudPlugin
 
     public void Dispose()
     {
-        System.MapWindow.Atlas.Dispose();
         System.MapWindow.OnClose();
         System.WindowManager.Dispose();
         System.IntegrationsController.Dispose();

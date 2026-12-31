@@ -68,6 +68,7 @@ public class ConfigurationWindow : Window
         new MapFunctionsTab(),
         new StyleOptionsTab(),
         new PlayerOptionsTab(),
+        new LanguageTab(),
     ]);
 
     public ConfigurationWindow() : base("Mappy Atlas###Mappy Configuration Window", new Vector2(680.0f, 600.0f))
@@ -78,13 +79,28 @@ public class ConfigurationWindow : Window
         });
     }
 
-    protected override void DrawContents()
+    protected override void DrawContents() => tabBar.Draw();
+}
+
+internal sealed class LanguageTab : ITabItem
+{
+    public string Name => "Language / Язык";
+    public bool Disabled => false;
+
+    public void Draw()
     {
-        if (ImGui.Checkbox("Русский / Russian", ref System.SystemConfig.RussianSettings))
+        ImGuiTweaks.Header(T("Settings language", "Язык настроек"));
+        var cfg = System.SystemConfig;
+        if (ImGui.RadioButton("English", !cfg.RussianSettings) && cfg.RussianSettings) {
+            cfg.RussianSettings = false;
             SystemConfig.Save();
-        Hint("Switch settings between English and Russian. Game text stays unchanged.",
-            "Переключает язык настроек между английским и русским. Текст игры не меняется.");
-        tabBar.Draw();
+        }
+        if (ImGui.RadioButton("Русский", cfg.RussianSettings) && !cfg.RussianSettings) {
+            cfg.RussianSettings = true;
+            SystemConfig.Save();
+        }
+        ImGui.TextWrapped(T("Only changes the settings interface. Map names follow the game language.",
+            "Меняет только язык настроек. Названия на карте берутся из игры."));
     }
 }
 
@@ -136,12 +152,6 @@ public class MapFunctionsTab : ITabItem
             Hint("Widen the zoom interval where local and regional layers overlap.", "Чем выше значение, тем дольше при приближении видны оба слоя карты.");
             configChanged |= ImGui.Checkbox(T("Center and highlight entrance", "Подсветить вход"), ref System.SystemConfig.FocusEntrance);
             Hint("Center the destination map on the entrance and show a pulse.", "При переходе к другой карте центрирует и подсвечивает точку входа.");
-            configChanged |= ImGui.Checkbox(T("Timed map fade", "Плавная смена карт"), ref System.SystemConfig.TimedMapFade);
-            Hint("Fade over time when switching maps. Zoom blending is separate.", "Смена карт с затуханием по времени. Смешивание при зуме работает отдельно.");
-            using (ImRaii.Disabled(!System.SystemConfig.TimedMapFade)) {
-                configChanged |= ImGui.SliderFloat(T("Fade duration (seconds)", "Затухание (с)"), ref System.SystemConfig.MapFadeSeconds, 0f, .90f);
-                Hint("Duration of the timed fade in seconds.", "Длительность плавной смены карт в секундах.");
-            }
             configChanged |= ImGui.Checkbox(T("Remember zoom per map", "Запоминать зум"), ref System.SystemConfig.RememberMapZoom);
             Hint("Restore the last zoom for each map when available.", "Восстанавливает сохранённый масштаб отдельно для каждой карты.");
             configChanged |= ImGui.SliderFloat(T("Local to region", "Локация → регион"), ref System.SystemConfig.LocalExit, .15f, .90f);

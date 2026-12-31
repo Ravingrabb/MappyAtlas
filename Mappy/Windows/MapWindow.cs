@@ -148,7 +148,7 @@ public class MapWindow : Window
         System.MapRenderer.DrawDynamicElements();
         Atlas.DrawZoneNames();
         Atlas.Player();
-        Atlas.Blend();
+        Atlas.RememberDrawnScale();
         Atlas.HighlightEntrance();
     }
 

@@ -5,7 +5,6 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Textures;
-using Dalamud.Interface.Textures.TextureWraps;
 using Dalamud.Utility;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using Lumina.Data.Files;
@@ -13,7 +12,7 @@ using Lumina.Excel.Sheets;
 
 namespace Mappy.Windows;
 
-internal sealed class AtlasView : IDisposable
+internal sealed class AtlasView
 {
 
     private static readonly Vector2 Half=new(1024);
@@ -397,69 +396,17 @@ internal sealed class AtlasView : IDisposable
         }
     }
     private readonly Dictionary<uint,float> scales=new();
-    private View drawn, outgoing;
-    private IDalamudTextureWrap? kept;
+    private (uint Map, float Scale) drawn;
     private readonly record struct Shape(uint Icon,Vector2 Pos,Vector2 Size,Vector4 Color);
-    private List<Shape> shapes=new(),fadingShapes=new();
+    private readonly List<Shape> shapes=new();
     internal void TrackShape(uint icon, Vector2 pos,Vector2 size,Vector4 color){
         shapes.Add(new Shape(icon,pos-mid,size,color));
     }
-    private double lastDraw,fadeStart;
-    private string drawnPath="",fadePath="";
-    private Vector2 pivot;
-    private float drift;
     private float Preferred(uint id,float fallback)=>System.SystemConfig.RememberMapZoom && scales.TryGetValue(id,out var value)?value:fallback;
 
-    private unsafe void StartBlend(uint id){
-        kept?.Dispose();kept=null;
-        var now=ImGui.GetTime();
-        if(Parent(id)==drawn.Map || Parent(drawn.Map)==id || id==drawn.Map || id==0 || drawn.Map==0 || now-lastDraw>.45 || !System.SystemConfig.TimedMapFade || System.SystemConfig.MapFadeSeconds<=0){
-            outgoing=default;
-            return;
-        }
-        kept=System.MapRenderer.KeepBackground();
-        (shapes,fadingShapes)=(fadingShapes,shapes);
-        outgoing=drawn;
-        fadePath=drawnPath;
-        fadeStart=now;
-        pivot=ImGui.IsWindowHovered()?ImGui.GetMousePos()-mid:Vector2.Zero;
-        drift=direction>=0?.10f:-.10f;
-    }
-
-    internal unsafe void Blend(){
-        uint id=Selected();
-        var now=ImGui.GetTime();
-        if(id!=classified)return;
-        if(drawn.Map!=id || drawnPath.Length==0){
-            var path=AgentMap.Instance()->SelectedMapPath.ToString();
-            drawnPath=string.IsNullOrEmpty(path)?"":path+".tex";
-        }
-        drawn=new View(id,MapRenderer.MapRenderer.Scale,System.MapRenderer.DrawOffset,System.SystemConfig.FollowPlayer);
-        lastDraw=now;
-
-        var duration=System.SystemConfig.TimedMapFade?System.SystemConfig.MapFadeSeconds:0f;
-        if(outgoing.Map==0)return;
-        if(duration<=0 || fadePath.Length==0){kept?.Dispose();kept=null;outgoing=default;return;}
-        float t=Math.Clamp((float)(now-fadeStart)/duration,0,1);
-        if(t>=1 || ImGui.IsMouseDragging(ImGuiMouseButton.Left)){kept?.Dispose();kept=null;outgoing=default;return;}
-        var wrap=kept??Service.TextureProvider.GetFromGame(fadePath).GetWrapOrDefault();
-        if(wrap==null)return;
-        float smooth=t*t*(3-2*t);
-        float opacity=1-smooth;
-        float k=1+drift*smooth;
-        float s=outgoing.Scale*k;
-        var pos=mid+pivot*(1-k)+(outgoing.Offset-Half)*s;
-        var dl=ImGui.GetWindowDrawList();
-        var tint=ImGui.GetColorU32(new Vector4(1,1,1,opacity));
-        dl.AddImage(wrap.Handle,pos,pos+new Vector2(2048*s),Vector2.Zero,Vector2.One,tint);
-        foreach(var shape in fadingShapes){
-            var tex=Service.TextureProvider.GetFromGameIcon(shape.Icon).GetWrapOrDefault();
-            if(tex==null)continue;
-            var corner=mid+pivot*(1-k)+shape.Pos*k;
-            var color=shape.Color;
-            color.W*=opacity;
-            dl.AddImage(tex.Handle,corner,corner+shape.Size*k,Vector2.Zero,Vector2.One,ImGui.GetColorU32(color));
-        }
+    internal void RememberDrawnScale(){
+        var id=Selected();
+        if(id==classified)drawn=(id,MapRenderer.MapRenderer.Scale);
     }
     private uint layerId;
     private float bottom,top;
@@ -526,7 +473,6 @@ internal sealed class AtlasView : IDisposable
         mid=ImGui.GetCursorScreenPos()+size/2;
         if(classified!=id){
             if(layerId!=id)layerId=0;
-            StartBlend(id);
             classified=id;
             IsRegional=regionPaths.ContainsKey(id);
             if(id!=fitRegion){fitRegion=0;resetOverview=false;}
@@ -660,7 +606,6 @@ internal sealed class AtlasView : IDisposable
         dl.AddCircleFilled(p,5,0xFFFF8624);
     }
     private static unsafe uint Selected()=>AgentMap.Instance()->SelectedMapId;
-    public void Dispose(){kept?.Dispose();kept=null;}
 }
 
 
