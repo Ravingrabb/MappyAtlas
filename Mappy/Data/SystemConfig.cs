@@ -36,8 +36,38 @@ public enum FadeMode
     WhenUnFocused = 1 << 4,
 }
 
+public sealed record TransitionSettings(
+    float ZoomBlendWidth,
+    bool FocusEntrance,
+    bool TimedMapFade,
+    float MapFadeSeconds,
+    bool RememberMapZoom,
+    bool ReverseWheel,
+    float LocalExit,
+    float RegionEnter,
+    float RegionFit);
+
 public class SystemConfig : CharacterConfiguration
 {
+    public bool RussianSettings;
+    public TransitionSettings? SavedTransitions;
+    public TransitionSettings CaptureTransitions() => new(
+        ZoomBlendWidth, FocusEntrance, TimedMapFade, MapFadeSeconds,
+        RememberMapZoom, ReverseWheel, LocalExit, RegionEnter, RegionFit);
+
+    public void ApplyTransitions(TransitionSettings settings)
+    {
+        ZoomBlendWidth = settings.ZoomBlendWidth;
+        FocusEntrance = settings.FocusEntrance;
+        TimedMapFade = settings.TimedMapFade;
+        MapFadeSeconds = settings.MapFadeSeconds;
+        RememberMapZoom = settings.RememberMapZoom;
+        ReverseWheel = settings.ReverseWheel;
+        LocalExit = settings.LocalExit;
+        RegionEnter = settings.RegionEnter;
+        RegionFit = settings.RegionFit;
+    }
+
     public bool UseLinearZoom = false;
     public float ZoomSpeed = 0.25f;
     public float RegionPriorityScale = 1.35f;

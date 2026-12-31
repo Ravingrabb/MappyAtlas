@@ -4,8 +4,11 @@
 
 Mappy Atlas is a map replacement for Final Fantasy XIV and Dalamud. I originally built it for personal use. **Inspired by OpenMap for WoW Forever**, this fork of Mappy lets you explore a region, zoom into a zone and preview where a ferry, airship or chocobo will take you.
 
-**0.5.4 · experimental · Windows · Dalamud API 15**  
+**0.5.5 · experimental · Windows · Dalamud API 15**
+
 This is an independent community fork. Please report Atlas issues here instead of contacting the upstream maintainers.
+
+Use **Русский / Russian** in settings to switch languages. Hover over a control for help. In **Map Functions → Map transitions**, **Restore defaults** resets only transitions. **Restore saved** retrieves the values from before your first edit. **Save preset** replaces that snapshot.
 
 ## Install
 
@@ -20,7 +23,7 @@ This is an independent community fork. Please report Atlas issues here instead o
 ### Manual installation
 
 1. Complete step 1 above.
-2. In this repository’s **Releases**, download the **MappyAtlas-0.5.4.zip** binary asset. Extract the entire archive into a permanent folder. The automatic GitHub source archives require a build.
+2. In this repository’s **Releases**, download the **MappyAtlas-0.5.5.zip** binary asset. Extract the entire archive into a permanent folder. The automatic GitHub source archives require a build.
 3. In FFXIV, open **/xlsettings → Experimental → Dev Plugin Locations**. Add the full path to **MappyAtlas.dll**, click **+** and save.
 4. Open **/xlplugins → Dev Tools → Installed Dev Plugins**, enable **Mappy Atlas** and press **M**. If prompted about spoilers, hold Ctrl + Shift while clicking **I understand**.
 

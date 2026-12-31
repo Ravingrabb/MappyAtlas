@@ -13,8 +13,53 @@ using KamiLib.Extensions;
 using KamiLib.Window;
 using Mappy.Classes;
 using Mappy.Data;
+using static Mappy.Windows.SettingsText;
 
 namespace Mappy.Windows;
+
+internal static class SettingsText
+{
+    internal static string T(string english, string russian) => System.SystemConfig.RussianSettings ? russian : english;
+
+    internal static void Hint(string english, string russian)
+    {
+        if (!ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) return;
+        ImGui.BeginTooltip();
+        ImGui.PushTextWrapPos(ImGui.GetFontSize() * 32);
+        ImGui.TextUnformatted(T(english, russian));
+        ImGui.PopTextWrapPos();
+        ImGui.EndTooltip();
+    }
+
+    internal static void FadeHint() => Hint("Apply fade opacity under this condition.",
+        "Применяет выбранную непрозрачность окна при этом условии.");
+
+    internal static string Option(string name) => T(name, name switch {
+        "Disabled" => "Выкл.",
+        "Player" => "Игрок",
+        "Map" => "Карта",
+        "Always" => "Всегда",
+        "When Moving" => "В движении",
+        "When Focused" => "В фокусе",
+        "When Unfocused" => "Без фокуса",
+        _ => name,
+    });
+
+    internal static bool SettingColor(string label, ref Vector4 color, Vector4 initial)
+    {
+        ImGui.BeginGroup();
+        var changed = ImGui.ColorEdit4($"##{label}", ref color, ImGuiColorEditFlags.AlphaPreviewHalf | ImGuiColorEditFlags.NoInputs);
+        ImGui.SameLine();
+        if (ImGui.Button(T("Default", "Сброс") + "##" + label)) {
+            color = initial;
+            changed = true;
+        }
+        ImGui.SameLine();
+        ImGui.TextUnformatted(label);
+        ImGui.EndGroup();
+        return changed;
+    }
+}
 
 public class ConfigurationWindow : Window
 {
@@ -25,7 +70,7 @@ public class ConfigurationWindow : Window
         new PlayerOptionsTab(),
     ]);
 
-    public ConfigurationWindow() : base("Mappy Configuration Window", new Vector2(500.0f, 580.0f))
+    public ConfigurationWindow() : base("Mappy Atlas###Mappy Configuration Window", new Vector2(680.0f, 600.0f))
     {
         System.CommandManager.RegisterCommand(new CommandHandler
         {
@@ -33,112 +78,183 @@ public class ConfigurationWindow : Window
         });
     }
 
-    protected override void DrawContents() => tabBar.Draw();
+    protected override void DrawContents()
+    {
+        if (ImGui.Checkbox("Русский / Russian", ref System.SystemConfig.RussianSettings))
+            SystemConfig.Save();
+        Hint("Switch settings between English and Russian. Game text stays unchanged.",
+            "Переключает язык настроек между английским и русским. Текст игры не меняется.");
+        tabBar.Draw();
+    }
 }
 
 public class MapFunctionsTab : ITabItem
 {
-    public string Name => "Map Functions";
+    public string Name => T("Map Functions###Map Functions", "Карта###Map Functions");
 
     public bool Disabled => false;
 
     public void Draw()
     {
+        ImGui.PushItemWidth(ImGui.GetContentRegionAvail().X * .46f);
         var configChanged = false;
 
-        ImGuiTweaks.Header("Zoom Options");
+        ImGuiTweaks.Header(T("Zoom Options", "Масштаб"));
         using (ImRaii.PushIndent()) {
-            configChanged |= ImGui.Checkbox("Use Linear Zoom", ref System.SystemConfig.UseLinearZoom);
-            configChanged |= ImGui.Checkbox("Scale icons with zoom", ref System.SystemConfig.ScaleWithZoom);
-            configChanged |= ImGui.Checkbox("Scale text labels with zoom", ref System.SystemConfig.ScaleTextWithZoom);
+            configChanged |= ImGui.Checkbox(T("Use Linear Zoom", "Линейный зум"), ref System.SystemConfig.UseLinearZoom);
+            Hint("Add a fixed amount per wheel step instead of a percentage.", "Каждый шаг колеса меняет масштаб на фиксированную величину вместо процента.");
+            configChanged |= ImGui.Checkbox(T("Scale icons with zoom", "Масштабировать значки"), ref System.SystemConfig.ScaleWithZoom);
+            Hint("Resize markers as the map zoom changes.", "Размер значков зависит от приближения карты.");
+            configChanged |= ImGui.Checkbox(T("Scale text labels with zoom", "Масштабировать подписи"), ref System.SystemConfig.ScaleTextWithZoom);
+            Hint("Resize map text as you zoom.", "Размер подписей зависит от приближения карты.");
 
             ImGuiHelpers.ScaledDummy(5.0f);
 
-            configChanged |= ImGuiTweaks.Checkbox("Auto Zoom", ref System.SystemConfig.AutoZoom, "Automatically sets zoom to a reasonable value relative to the map size.");
-            configChanged |= ImGui.SliderFloat("Auto Zoom Scale Factor", ref System.SystemConfig.AutoZoomScaleFactor, 0.20f, 2.00f);
-            configChanged |= ImGui.SliderFloat("Quest click zoom", ref System.SystemConfig.QuestClickZoom, .75f, 4f);
-            configChanged |= ImGui.Checkbox("Quest icon glow", ref System.SystemConfig.QuestGlow);
+            configChanged |= ImGui.Checkbox(T("Auto Zoom", "Автозум"), ref System.SystemConfig.AutoZoom);
+            Hint("Choose the opening zoom based on map size.", "Начальное приближение зависит от размера карты.");
+            configChanged |= ImGui.SliderFloat(T("Auto Zoom Scale Factor", "Множитель автозума"), ref System.SystemConfig.AutoZoomScaleFactor, 0.20f, 2.00f);
+            Hint("1 means 100% of automatic zoom, 2 means 200%.", "1 соответствует 100% автоматического масштаба, 2 — 200%.");
+            configChanged |= ImGui.SliderFloat(T("Quest click zoom", "Зум по заданию"), ref System.SystemConfig.QuestClickZoom, .75f, 4f);
+            Hint("Set the zoom used when clicking a quest marker.", "Масштаб при переходе к цели задания по щелчку.");
+            configChanged |= ImGui.Checkbox(T("Quest icon glow", "Свечение заданий"), ref System.SystemConfig.QuestGlow);
+            Hint("Animate the glow around quest icons.", "Подсвечивает значки заданий пульсирующим ореолом.");
 
             ImGuiHelpers.ScaledDummy(5.0f);
 
-            configChanged |= ImGui.SliderFloat("Zoom Speed", ref System.SystemConfig.ZoomSpeed, 0.001f, 0.500f);
-            configChanged |= ImGui.SliderFloat("Icon Scale", ref System.SystemConfig.IconScale, 0.10f, 3.0f);
-            configChanged |= ImGui.SliderFloat("Region quest / teleport size", ref System.SystemConfig.RegionPriorityScale, 1f, 2f);
-            configChanged |= ImGui.SliderFloat("Zone label size", ref System.SystemConfig.ZoneLabelScale, 0.45f, 1.50f);
-            ImGuiTweaks.Header("Map transitions");
-            configChanged |= ImGui.SliderFloat("Local blend range", ref System.SystemConfig.ZoomBlendWidth, .10f, .75f);
-            configChanged |= ImGui.Checkbox("Center and highlight entrance", ref System.SystemConfig.FocusEntrance);
-            configChanged |= ImGui.Checkbox("Timed map fade", ref System.SystemConfig.TimedMapFade);
-            using (ImRaii.Disabled(!System.SystemConfig.TimedMapFade))
-                configChanged |= ImGui.SliderFloat("Fade duration (seconds)", ref System.SystemConfig.MapFadeSeconds, 0f, .90f);
-            configChanged |= ImGui.Checkbox("Remember zoom per map", ref System.SystemConfig.RememberMapZoom);
-            configChanged |= ImGui.Checkbox("One-step wheel return", ref System.SystemConfig.ReverseWheel);
-            configChanged |= ImGui.SliderFloat("Local to region", ref System.SystemConfig.LocalExit, .15f, .90f);
-            configChanged |= ImGui.SliderFloat("Region to local", ref System.SystemConfig.RegionEnter, 1f, 2.5f);
-            configChanged |= ImGui.SliderFloat("Region to world (fit)", ref System.SystemConfig.RegionFit, 0.90f, 1.50f);
+            configChanged |= ImGui.SliderFloat(T("Zoom Speed", "Шаг зума"), ref System.SystemConfig.ZoomSpeed, 0.001f, 0.500f);
+            Hint("Higher values zoom faster per wheel step.", "Чем выше значение, тем сильнее приближение за шаг колеса.");
+            configChanged |= ImGui.SliderFloat(T("Icon Scale", "Размер значков"), ref System.SystemConfig.IconScale, 0.10f, 3.0f);
+            Hint("Adjust marker size across the map.", "Общий множитель размера значков карты.");
+            configChanged |= ImGui.SliderFloat(T("Region quest / teleport size", "Задания и телепорты"), ref System.SystemConfig.RegionPriorityScale, 1f, 2f);
+            Hint("Enlarge quest and teleport icons on region maps.", "Увеличивает значки заданий и телепортов на карте региона.");
+            configChanged |= ImGui.SliderFloat(T("Zone label size", "Подписи локаций"), ref System.SystemConfig.ZoneLabelScale, 0.45f, 1.50f);
+            Hint("Resize zone names on overview maps.", "Меняет размер названий локаций на обзорных картах.");
+            ImGuiTweaks.Header(T("Map transitions", "Переходы между картами"));
+            var cfg = System.SystemConfig;
+            var original = cfg.SavedTransitions ?? cfg.CaptureTransitions();
+            configChanged |= ImGui.SliderFloat(T("Local blend range", "Диапазон смешивания"), ref System.SystemConfig.ZoomBlendWidth, .10f, .75f);
+            Hint("Widen the zoom interval where local and regional layers overlap.", "Чем выше значение, тем дольше при приближении видны оба слоя карты.");
+            configChanged |= ImGui.Checkbox(T("Center and highlight entrance", "Подсветить вход"), ref System.SystemConfig.FocusEntrance);
+            Hint("Center the destination map on the entrance and show a pulse.", "При переходе к другой карте центрирует и подсвечивает точку входа.");
+            configChanged |= ImGui.Checkbox(T("Timed map fade", "Плавная смена карт"), ref System.SystemConfig.TimedMapFade);
+            Hint("Fade over time when switching maps. Zoom blending is separate.", "Смена карт с затуханием по времени. Смешивание при зуме работает отдельно.");
+            using (ImRaii.Disabled(!System.SystemConfig.TimedMapFade)) {
+                configChanged |= ImGui.SliderFloat(T("Fade duration (seconds)", "Затухание (с)"), ref System.SystemConfig.MapFadeSeconds, 0f, .90f);
+                Hint("Duration of the timed fade in seconds.", "Длительность плавной смены карт в секундах.");
+            }
+            configChanged |= ImGui.Checkbox(T("Remember zoom per map", "Запоминать зум"), ref System.SystemConfig.RememberMapZoom);
+            Hint("Restore the last zoom for each map when available.", "Восстанавливает сохранённый масштаб отдельно для каждой карты.");
+            configChanged |= ImGui.SliderFloat(T("Local to region", "Локация → регион"), ref System.SystemConfig.LocalExit, .15f, .90f);
+            Hint("Zoom-out threshold for directly opened local maps.\nAfter zooming in from a region, the entry scale sets the return point.\nThis value can then affect blending instead.", "Порог отдаления для карты, открытой напрямую.\nПри приближении из региона возврат зависит от масштаба входа.\nВ этом случае ползунок может влиять только на смешивание слоёв.");
+            configChanged |= ImGui.SliderFloat(T("Region to local", "Регион → локация"), ref System.SystemConfig.RegionEnter, 1f, 2.5f);
+            Hint("Zoom in over a zone to enter it at this scale.\nAn immediate reverse wheel step can restore the previous view.", "Приближайте карту над локацией до этого масштаба.\nПервый обратный шаг колеса может вернуть предыдущий вид.");
+            configChanged |= ImGui.SliderFloat(T("Region to world (fit)", "Регион → мир"), ref System.SystemConfig.RegionFit, 0.90f, 1.50f);
+            Hint("Multiply the fit scale. Zoom out once more at minimum to see the world.\nRegions opened from the world use full fit until you leave.", "Множитель масштаба вписывания. На минимуме отдалите ещё на шаг.\nПри входе с карты мира регион вписывается целиком до смены карты.");
+
+            if (ImGui.Button(T("Restore defaults", "Вернуть по умолчанию"))) {
+                cfg.ApplyTransitions(new SystemConfig().CaptureTransitions());
+                configChanged = true;
+            }
+            Hint("Reset only map transitions to the original defaults.", "Сбрасывает только переходы к исходным настройкам.");
+            ImGui.SameLine();
+            if (ImGui.Button(T("Restore saved", "Вернуть сохранённые"))) {
+                cfg.ApplyTransitions(original);
+                configChanged = true;
+            }
+            Hint("Restore your saved transitions, initially the values before editing.",
+                "Возвращает сохранённые переходы. Изначально это значения до первого изменения.");
+            ImGui.SameLine();
+            if (ImGui.Button(T("Save preset", "Сохранить набор"))) {
+                cfg.SavedTransitions = cfg.CaptureTransitions();
+                configChanged = true;
+            }
+            Hint("Replace the saved transitions with the current values.", "Заменяет сохранённый набор текущими параметрами переходов.");
+            if (cfg.SavedTransitions == null && cfg.CaptureTransitions() != original)
+                cfg.SavedTransitions = original;
         }
 
-        ImGuiTweaks.Header("When Opening Map");
+        ImGuiTweaks.Header(T("When Opening Map", "При открытии карты"));
         using (ImRaii.PushIndent()) {
-            configChanged |= ImGui.Checkbox("Follow On Open", ref System.SystemConfig.FollowOnOpen);
+            configChanged |= ImGui.Checkbox(T("Follow On Open", "Следить за игроком"), ref System.SystemConfig.FollowOnOpen);
+            Hint("Start following your character when opening the map.", "При открытии карты включает слежение за персонажем.");
 
             ImGuiHelpers.ScaledDummy(5.0f);
 
             DrawCenterModeRadio();
         }
 
-        ImGuiTweaks.Header("Link Behaviors");
+        ImGuiTweaks.Header(T("Link Behaviors", "Ссылки на карту"));
         using (ImRaii.PushIndent()) {
-            configChanged |= ImGui.Checkbox("Center on Flags", ref System.SystemConfig.CenterOnFlag);
-            configChanged |= ImGui.Checkbox("Center on Gathering Areas", ref System.SystemConfig.CenterOnGathering);
-            configChanged |= ImGui.Checkbox("Center on Quest", ref System.SystemConfig.CenterOnQuest);
+            configChanged |= ImGui.Checkbox(T("Center on Flags", "Метки"), ref System.SystemConfig.CenterOnFlag);
+            Hint("Center on a flag opened from a link.", "При открытии ссылки помещает метку в центр карты.");
+            configChanged |= ImGui.Checkbox(T("Center on Gathering Areas", "Места сбора"), ref System.SystemConfig.CenterOnGathering);
+            Hint("Center on the linked gathering area.", "При открытии ссылки показывает место сбора в центре.");
+            configChanged |= ImGui.Checkbox(T("Center on Quest", "Задания"), ref System.SystemConfig.CenterOnQuest);
+            Hint("Center on the linked quest objective.", "При открытии ссылки показывает цель задания в центре.");
         }
 
-        ImGuiTweaks.Header("Misc Options");
+        ImGuiTweaks.Header(T("Misc Options", "Прочее"));
         using (ImRaii.PushIndent()) {
-            configChanged |= ImGui.Checkbox("Show Misc Tooltips", ref System.SystemConfig.ShowMiscTooltips);
-            configChanged |= ImGui.Checkbox("Lock Map on Center", ref System.SystemConfig.LockCenterOnMap);
-            configChanged |= ImGui.Checkbox("Show Other Players", ref System.SystemConfig.ShowPlayers);
-            configChanged |= ImGui.Checkbox("Disable Map Focus on Appear", ref System.SystemConfig.NoFocusOnAppear);
-            configChanged |= ImGui.Checkbox("Suppress the native map's open/close sound effect.",
+            configChanged |= ImGui.Checkbox(T("Show Misc Tooltips", "Доп. подсказки"), ref System.SystemConfig.ShowMiscTooltips);
+            Hint("Show extra information on marker hover.", "Показывает дополнительные сведения при наведении на значки.");
+            configChanged |= ImGui.Checkbox(T("Lock Map on Center", "Фиксировать центр"), ref System.SystemConfig.LockCenterOnMap);
+            Hint("Keep the map centered when zooming.", "При изменении масштаба сохраняет центр карты.");
+            configChanged |= ImGui.Checkbox(T("Show Other Players", "Другие игроки"), ref System.SystemConfig.ShowPlayers);
+            Hint("Display markers for other players.", "Показывает на карте значки других игроков.");
+            configChanged |= ImGui.Checkbox(T("Disable Map Focus on Appear", "Не перехватывать фокус"), ref System.SystemConfig.NoFocusOnAppear);
+            Hint("Keep the active window focused when the map appears.", "При открытии карты оставляет фокус на текущем окне.");
+            configChanged |= ImGui.Checkbox(T("Mute map sounds", "Без звука карты"),
                 ref System.SystemConfig.SuppressNativeMapOpenSound);
+            Hint("Mute the native map opening and closing sounds.", "Отключает игровой звук открытия и закрытия карты.");
 
 
             ImGuiHelpers.ScaledDummy(5.0f);
 
-            configChanged |= ImGui.Checkbox("Show Text Labels", ref System.SystemConfig.ShowTextLabels);
-            configChanged |= ImGui.DragFloat("Large Label Scale", ref System.SystemConfig.LargeAreaTextScale, 0.01f, 1.0f, 4.0f);
-            configChanged |= ImGui.DragFloat("Small Label Scale", ref System.SystemConfig.SmallAreaTextScale, 0.01f, 0.5f, 3.0f);
+            configChanged |= ImGui.Checkbox(T("Show Text Labels", "Подписи на карте"), ref System.SystemConfig.ShowTextLabels);
+            Hint("Display map location names.", "Показывает названия мест на карте.");
+            configChanged |= ImGui.DragFloat(T("Large Label Scale", "Крупные подписи"), ref System.SystemConfig.LargeAreaTextScale, 0.01f, 1.0f, 4.0f);
+            Hint("Resize large area names.", "Размер названий крупных областей.");
+            configChanged |= ImGui.DragFloat(T("Small Label Scale", "Мелкие подписи"), ref System.SystemConfig.SmallAreaTextScale, 0.01f, 0.5f, 3.0f);
+            Hint("Resize smaller place names.", "Размер названий небольших мест.");
 
             ImGuiHelpers.ScaledDummy(5.0f);
 
-            configChanged |= ImGui.Checkbox("Show Fog of War", ref System.SystemConfig.ShowFogOfWar);
+            configChanged |= ImGui.Checkbox(T("Show Fog of War", "Туман войны"), ref System.SystemConfig.ShowFogOfWar);
+            Hint("Show fog over unexplored areas.", "Затемняет неисследованные участки.");
 
             ImGuiHelpers.ScaledDummy(5.0f);
 
-            configChanged |= ImGui.Checkbox("Debug Mode", ref System.SystemConfig.DebugMode);
+            configChanged |= ImGui.Checkbox(T("Debug Mode", "Режим отладки"), ref System.SystemConfig.DebugMode);
+            Hint("Show diagnostic information for troubleshooting.", "Показывает диагностические сведения для поиска ошибок.");
         }
 
-        ImGuiTweaks.Header("Toolbar");
+        ImGuiTweaks.Header(T("Toolbar", "Панель инструментов"));
         using (ImRaii.PushIndent()) {
-            configChanged |= ImGui.Checkbox("Always Show", ref System.SystemConfig.AlwaysShowToolbar);
-            configChanged |= ImGui.Checkbox("Show On Hover", ref System.SystemConfig.ShowToolbarOnHover);
+            configChanged |= ImGui.Checkbox(T("Always Show", "Показывать всегда"), ref System.SystemConfig.AlwaysShowToolbar);
+            Hint("Keep the toolbar visible without hovering.", "Панель остаётся видимой без наведения мыши.");
+            configChanged |= ImGui.Checkbox(T("Show On Hover", "При наведении"), ref System.SystemConfig.ShowToolbarOnHover);
+            Hint("Reveal the toolbar when hovered.", "Показывает панель при наведении мыши.");
 
             ImGuiHelpers.ScaledDummy(5.0f);
-            configChanged |= ImGui.DragFloat("Opacity##toolbar", ref System.SystemConfig.ToolbarFade, 0.01f, 0.0f, 1.0f);
+            configChanged |= ImGui.DragFloat(T("Opacity##toolbar", "Непрозрачность##toolbar"), ref System.SystemConfig.ToolbarFade, 0.01f, 0.0f, 1.0f);
+            Hint("Set toolbar opacity from transparent to opaque.", "Видимость панели от прозрачной до непрозрачной.");
         }
 
-        ImGuiTweaks.Header("Coordinates");
+        ImGuiTweaks.Header(T("Coordinates", "Координаты"));
         using (ImRaii.PushIndent()) {
-            configChanged |= ImGui.Checkbox("Show Coordinate Bar", ref System.SystemConfig.ShowCoordinateBar);
+            configChanged |= ImGui.Checkbox(T("Show Coordinate Bar", "Строка координат"), ref System.SystemConfig.ShowCoordinateBar);
+            Hint("Display coordinates on the map.", "Показывает строку с координатами карты.");
 
             ImGuiHelpers.ScaledDummy(5.0f);
-            configChanged |= ImGuiTweaks.ColorEditWithDefault("Text Color", ref System.SystemConfig.CoordinateTextColor, KnownColor.White.Vector());
+            configChanged |= SettingColor(T("Text Color", "Цвет текста"), ref System.SystemConfig.CoordinateTextColor, KnownColor.White.Vector());
+            Hint("Change the color of coordinate numbers.", "Цвет чисел в строке координат.");
 
             ImGuiHelpers.ScaledDummy(5.0f);
-            configChanged |= ImGui.DragFloat("Opacity##coordinatebar", ref System.SystemConfig.CoordinateBarFade, 0.01f, 0.0f, 1.0f);
+            configChanged |= ImGui.DragFloat(T("Opacity##coordinatebar", "Непрозрачность##coordinatebar"), ref System.SystemConfig.CoordinateBarFade, 0.01f, 0.0f, 1.0f);
+            Hint("Adjust coordinate bar opacity.", "Видимость строки координат.");
         }
 
+        ImGui.PopItemWidth();
         if (configChanged) {
             SystemConfig.Save();
         }
@@ -152,60 +268,76 @@ public class MapFunctionsTab : ITabItem
         foreach (Enum enumValue in Enum.GetValues(enumObject.GetType())) {
             if (!firstLine) ImGui.SameLine();
 
-            if (ImGui.RadioButton(enumValue.GetDescription(), enumValue.Equals(enumObject))) {
+            if (ImGui.RadioButton(Option(enumValue.GetDescription()), enumValue.Equals(enumObject))) {
                 System.SystemConfig.CenterOnOpen = (CenterTarget)enumValue;
                 SystemConfig.Save();
             }
 
+            Hint("Choose what to center when opening the map.", "Выберите, на чём центрировать карту при открытии.");
             firstLine = false;
         }
 
         ImGui.SameLine();
-        ImGui.Text("\t\tCenter on Open");
+        ImGui.Text(T("Center on Open", "Центр при открытии"));
     }
 }
 
 public class StyleOptionsTab : ITabItem
 {
-    public string Name => "Style";
+    public string Name => T("Style###Style", "Оформление###Style");
 
     public bool Disabled => false;
 
     public void Draw()
     {
+        ImGui.PushItemWidth(ImGui.GetContentRegionAvail().X * .46f);
         var configChanged = false;
 
-        ImGuiTweaks.Header("Window Options");
+        ImGuiTweaks.Header(T("Window Options", "Параметры окна"));
         using (ImRaii.PushIndent()) {
-            configChanged |= ImGui.Checkbox("Keep Open", ref System.SystemConfig.KeepOpen);
-            configChanged |= ImGui.Checkbox("Lock Window Position", ref System.SystemConfig.LockWindow);
-            configChanged |= ImGui.Checkbox("Hide Window Frame", ref System.SystemConfig.HideWindowFrame);
-            configChanged |= ImGui.Checkbox("Hide Window Background", ref System.SystemConfig.HideWindowBackground);
-            configChanged |= ImGui.Checkbox("Enable Shift + Drag to Move Window Frame", ref System.SystemConfig.EnableShiftDragMove);
+            configChanged |= ImGui.Checkbox(T("Keep Open", "Оставлять открытой"), ref System.SystemConfig.KeepOpen);
+            Hint("Keep the map open when the game would close it.", "Оставляет карту открытой при автоматическом закрытии игрой.");
+            configChanged |= ImGui.Checkbox(T("Lock Window Position", "Закрепить окно"), ref System.SystemConfig.LockWindow);
+            Hint("Prevent accidental window movement.", "Защищает от случайного перемещения окна.");
+            configChanged |= ImGui.Checkbox(T("Hide Window Frame", "Скрыть рамку"), ref System.SystemConfig.HideWindowFrame);
+            Hint("Remove the frame around the map window.", "Убирает рамку окна карты.");
+            configChanged |= ImGui.Checkbox(T("Hide Window Background", "Скрыть фон"), ref System.SystemConfig.HideWindowBackground);
+            Hint("Hide the background behind the map.", "Убирает фон окна под картой.");
+            configChanged |= ImGui.Checkbox(T("Shift + drag to move", "Перемещение с Shift"), ref System.SystemConfig.EnableShiftDragMove);
+            Hint("Hold Shift and drag to reposition the window.", "Удерживайте Shift и перетаскивайте окно мышью.");
         }
 
-        ImGuiTweaks.Header("Window Hiding");
+        ImGuiTweaks.Header(T("Window Hiding", "Скрытие окна"));
         using (ImRaii.PushIndent()) {
-            configChanged |= ImGui.Checkbox("Hide With Game GUI", ref System.SystemConfig.HideWithGameGui);
-            configChanged |= ImGui.Checkbox("Hide Between Areas", ref System.SystemConfig.HideBetweenAreas);
-            configChanged |= ImGui.Checkbox("Hide in Combat", ref System.SystemConfig.HideInCombat);
+            configChanged |= ImGui.Checkbox(T("Hide With Game GUI", "Вместе с интерфейсом"), ref System.SystemConfig.HideWithGameGui);
+            Hint("Hide the map when the game UI is hidden.", "Скрывает карту вместе с интерфейсом игры.");
+            configChanged |= ImGui.Checkbox(T("Hide Between Areas", "При смене локации"), ref System.SystemConfig.HideBetweenAreas);
+            Hint("Hide the map while loading another area.", "Скрывает карту на время загрузки локации.");
+            configChanged |= ImGui.Checkbox(T("Hide in Combat", "В бою"), ref System.SystemConfig.HideInCombat);
+            Hint("Hide the map during combat.", "Скрывает карту на время боя.");
         }
 
-        ImGuiTweaks.Header("Window Title");
+        ImGuiTweaks.Header(T("Window Title", "Заголовок окна"));
         using (ImRaii.PushIndent()) {
-            configChanged |= ImGui.Checkbox("Show Region Text", ref System.SystemConfig.ShowRegionLabel);
-            configChanged |= ImGui.Checkbox("Show Map Text", ref System.SystemConfig.ShowMapLabel);
-            configChanged |= ImGui.Checkbox("Show Area Text", ref System.SystemConfig.ShowAreaLabel);
-            configChanged |= ImGui.Checkbox("Show Sub-Area Text", ref System.SystemConfig.ShowSubAreaLabel);
+            configChanged |= ImGui.Checkbox(T("Show Region Text", "Регион"), ref System.SystemConfig.ShowRegionLabel);
+            Hint("Include the region name in the title.", "Добавляет регион в заголовок карты.");
+            configChanged |= ImGui.Checkbox(T("Show Map Text", "Карта"), ref System.SystemConfig.ShowMapLabel);
+            Hint("Include the map name in the title.", "Добавляет название карты в заголовок.");
+            configChanged |= ImGui.Checkbox(T("Show Area Text", "Область"), ref System.SystemConfig.ShowAreaLabel);
+            Hint("Include the area name in the title.", "Добавляет область в заголовок карты.");
+            configChanged |= ImGui.Checkbox(T("Show Sub-Area Text", "Подобласть"), ref System.SystemConfig.ShowSubAreaLabel);
+            Hint("Include the sub-area in the title.", "Добавляет подобласть в заголовок карты.");
         }
 
-        ImGuiTweaks.Header("Window Location");
+        ImGuiTweaks.Header(T("Window Location", "Расположение окна"));
         using (ImRaii.PushIndent()) {
-            configChanged |= ImGui.DragFloat2("Window Position", ref System.SystemConfig.WindowPosition);
-            configChanged |= ImGui.DragFloat2("Window Size", ref System.SystemConfig.WindowSize);
+            configChanged |= ImGui.DragFloat2(T("Window Position", "Положение окна"), ref System.SystemConfig.WindowPosition);
+            Hint("Horizontal and vertical window coordinates.", "Горизонтальная и вертикальная координаты окна.");
+            configChanged |= ImGui.DragFloat2(T("Window Size", "Размер окна"), ref System.SystemConfig.WindowSize);
+            Hint("Width and height of the map window.", "Ширина и высота окна карты.");
         }
 
-        ImGuiTweaks.Header("Fade Options");
+        ImGuiTweaks.Header(T("Fade Options", "Прозрачность окна"));
         using (ImRaii.PushIndent()) {
             using (var columns = ImRaii.Table("fade_options_toggles", 2)) {
                 if (!columns) return;
@@ -229,23 +361,29 @@ public class StyleOptionsTab : ITabItem
                         configChanged = true;
                     }
 
+                    FadeHint();
                     ImGui.SameLine();
-                    ImGui.TextUnformatted(enumValue.GetDescription());
+                    ImGui.TextUnformatted(Option(enumValue.GetDescription()));
+                    FadeHint();
 
                     ImGui.TableNextColumn();
                 }
             }
 
-            configChanged |= ImGui.DragFloat("Fade Opacity", ref System.SystemConfig.FadePercent, 0.01f, 0.05f, 1.0f);
+            configChanged |= ImGui.DragFloat(T("Fade Opacity", "Непрозрачность"), ref System.SystemConfig.FadePercent, 0.01f, 0.05f, 1.0f);
+            Hint("Opacity while a selected fade condition applies.", "Видимость окна при выполнении выбранных условий.");
         }
 
-        ImGuiTweaks.Header("Area Style");
+        ImGuiTweaks.Header(T("Area Style", "Оформление зон"));
         using (ImRaii.PushIndent()) {
-            configChanged |= ImGuiTweaks.ColorEditWithDefault("Area Color", ref System.SystemConfig.AreaColor, KnownColor.CornflowerBlue.Vector() with { W = 0.33f });
-            configChanged |= ImGuiTweaks.ColorEditWithDefault("Area Outline Color", ref System.SystemConfig.AreaOutlineColor,
+            configChanged |= SettingColor(T("Area Color", "Заливка зоны"), ref System.SystemConfig.AreaColor, KnownColor.CornflowerBlue.Vector() with { W = 0.33f });
+            Hint("Fill color for standard map areas.", "Цвет заливки обычных зон на карте.");
+            configChanged |= SettingColor(T("Area Outline Color", "Контур зоны"), ref System.SystemConfig.AreaOutlineColor,
                 KnownColor.CornflowerBlue.Vector() with { W = 0.30f });
+            Hint("Border color for standard map areas.", "Цвет границы обычных зон на карте.");
         }
 
+        ImGui.PopItemWidth();
         if (configChanged) {
             if (System.MapWindow.SizeConstraints is { } constraints) {
                 System.SystemConfig.WindowSize.X = MathF.Max(System.SystemConfig.WindowSize.X, constraints.MinimumSize.X);
@@ -260,46 +398,58 @@ public class StyleOptionsTab : ITabItem
 
 public class PlayerOptionsTab : ITabItem
 {
-    public string Name => "Player";
+    public string Name => T("Player###Player", "Игрок###Player");
 
     public bool Disabled => false;
 
     public void Draw()
     {
+        ImGui.PushItemWidth(ImGui.GetContentRegionAvail().X * .46f);
         var configChanged = false;
 
-        ImGuiTweaks.Header("Cone Options");
+        ImGuiTweaks.Header(T("Cone Options", "Сектор направления"));
         using (ImRaii.PushIndent()) {
-            configChanged |= ImGui.Checkbox("Scale Player Cone", ref System.SystemConfig.ScalePlayerCone);
+            configChanged |= ImGui.Checkbox(T("Scale Player Cone", "Масштабировать сектор"), ref System.SystemConfig.ScalePlayerCone);
+            Hint("Resize the direction cone with map zoom.", "Меняет размер сектора направления при зуме.");
 
             ImGuiHelpers.ScaledDummy(5.0f);
-            configChanged |= ImGui.DragFloat("Cone Size", ref System.SystemConfig.ConeSize, 0.25f);
+            configChanged |= ImGui.DragFloat(T("Cone Size", "Размер сектора"), ref System.SystemConfig.ConeSize, 0.25f);
+            Hint("Adjust the length of the direction cone.", "Длина сектора направления взгляда.");
 
             ImGuiHelpers.ScaledDummy(5.0f);
-            configChanged |= ImGuiTweaks.ColorEditWithDefault("Cone Color", ref System.SystemConfig.PlayerConeColor, KnownColor.CornflowerBlue.Vector() with { W = 0.33f });
-            configChanged |= ImGuiTweaks.ColorEditWithDefault("Cone Outline Color", ref System.SystemConfig.PlayerConeOutlineColor,
+            configChanged |= SettingColor(T("Cone Color", "Заливка сектора"), ref System.SystemConfig.PlayerConeColor, KnownColor.CornflowerBlue.Vector() with { W = 0.33f });
+            Hint("Change the direction cone fill.", "Цвет внутри сектора направления.");
+            configChanged |= SettingColor(T("Cone Outline Color", "Контур сектора"), ref System.SystemConfig.PlayerConeOutlineColor,
                 KnownColor.CornflowerBlue.Vector() with { W = 1.00f });
+            Hint("Change the direction cone border.", "Цвет границы сектора направления.");
         }
 
-        ImGuiTweaks.Header("Radar Options");
+        ImGuiTweaks.Header(T("Radar Options", "Радар"));
         using (ImRaii.PushIndent()) {
-            configChanged |= ImGui.Checkbox("Show Radar Radius", ref System.SystemConfig.ShowRadar);
-            configChanged |= ImGui.Checkbox("Show in Duties", ref System.SystemConfig.ShowRadarInDuties);
+            configChanged |= ImGui.Checkbox(T("Show Radar Radius", "Радиус радара"), ref System.SystemConfig.ShowRadar);
+            Hint("Draw a range circle around your character.", "Показывает окружность радара вокруг персонажа.");
+            configChanged |= ImGui.Checkbox(T("Show in Duties", "В инстансах"), ref System.SystemConfig.ShowRadarInDuties);
+            Hint("Allow the radar inside duties.", "Разрешает показ радара в инстансах.");
 
             ImGuiHelpers.ScaledDummy(5.0f);
 
-            configChanged |= ImGuiTweaks.ColorEditWithDefault("Radar Area Color", ref System.SystemConfig.RadarColor, KnownColor.Gray.Vector() with { W = 0.10f });
-            configChanged |= ImGuiTweaks.ColorEditWithDefault("Radar Outline Color", ref System.SystemConfig.RadarOutlineColor, KnownColor.Gray.Vector() with { W = 0.30f });
+            configChanged |= SettingColor(T("Radar Area Color", "Заливка радара"), ref System.SystemConfig.RadarColor, KnownColor.Gray.Vector() with { W = 0.10f });
+            Hint("Set the fill inside the radar circle.", "Цвет внутри окружности радара.");
+            configChanged |= SettingColor(T("Radar Outline Color", "Контур радара"), ref System.SystemConfig.RadarOutlineColor, KnownColor.Gray.Vector() with { W = 0.30f });
+            Hint("Set the radar circle border color.", "Цвет границы радара.");
         }
 
-        ImGuiTweaks.Header("Player Icon Options");
+        ImGuiTweaks.Header(T("Player Icon Options", "Значок персонажа"));
         using (ImRaii.PushIndent()) {
-            configChanged |= ImGui.Checkbox("Show Player Icon", ref System.SystemConfig.ShowPlayerIcon);
+            configChanged |= ImGui.Checkbox(T("Show Player Icon", "Значок персонажа"), ref System.SystemConfig.ShowPlayerIcon);
+            Hint("Mark your position on the map.", "Отмечает ваше положение на карте.");
 
             ImGuiHelpers.ScaledDummy(5.0f);
-            configChanged |= ImGui.DragFloat("Player Icon Size", ref System.SystemConfig.PlayerIconScale, 0.05f);
+            configChanged |= ImGui.DragFloat(T("Player Icon Size", "Размер персонажа"), ref System.SystemConfig.PlayerIconScale, 0.05f);
+            Hint("Resize your own player marker.", "Размер значка вашего персонажа.");
         }
 
+        ImGui.PopItemWidth();
         if (configChanged) {
             SystemConfig.Save();
         }
@@ -308,7 +458,7 @@ public class PlayerOptionsTab : ITabItem
 
 public class IconConfigurationTab : ITabItem
 {
-    public string Name => "Icon Settings";
+    public string Name => T("Icon Settings###Icon Settings", "Значки###Icon Settings");
 
     public bool Disabled => false;
 
@@ -344,7 +494,7 @@ public class IconConfigurationTab : ITabItem
                     using var textColor = ImRaii.PushColor(ImGuiCol.Text, KnownColor.Orange.Vector());
 
                     ImGui.SetCursorPosY(ImGui.GetContentRegionAvail().Y / 2.0f);
-                    ImGuiHelpers.CenteredText("Select an Icon to Edit Settings");
+                    ImGuiHelpers.CenteredText(T("Select an Icon to Edit Settings", "Выберите значок слева"));
                 }
                 else {
                     // Draw background texture
@@ -361,25 +511,31 @@ public class IconConfigurationTab : ITabItem
                     ImGui.SetCursorPos(Vector2.Zero);
 
                     // Draw settings
-                    ImGuiTweaks.Header($"Configure Marker #{currentSetting.IconId}");
+                    ImGuiTweaks.Header(T("Configure Marker #", "Настройки значка №") + currentSetting.IconId);
                     using (ImRaii.PushIndent()) {
-                        settingsChanged |= ImGui.Checkbox("Hide Icon", ref currentSetting.Hide);
-                        settingsChanged |= ImGui.Checkbox("Allow Tooltip", ref currentSetting.AllowTooltip);
-                        settingsChanged |= ImGui.Checkbox("Allow Click Interaction", ref currentSetting.AllowClick);
+                        settingsChanged |= ImGui.Checkbox(T("Hide Icon", "Скрыть значок"), ref currentSetting.Hide);
+                        Hint("Hide all markers of this type.", "Скрывает все значки выбранного типа.");
+                        settingsChanged |= ImGui.Checkbox(T("Allow Tooltip", "Подсказка"), ref currentSetting.AllowTooltip);
+                        Hint("Show information when hovering over this icon.", "Показывает информацию при наведении на этот значок.");
+                        settingsChanged |= ImGui.Checkbox(T("Allow Click Interaction", "Действие по клику"), ref currentSetting.AllowClick);
+                        Hint("Allow clicks on this marker type.", "Разрешает действия по нажатию на значок этого типа.");
 
                         ImGuiHelpers.ScaledDummy(5.0f);
-                        settingsChanged |= ImGuiTweaks.ColorEditWithDefault("Color", ref currentSetting.Color, KnownColor.White.Vector());
+                        settingsChanged |= SettingColor(T("Color", "Цвет"), ref currentSetting.Color, KnownColor.White.Vector());
+                        Hint("Tint this marker type. White preserves its colors.", "Оттенок выбранного значка. Белый сохраняет исходные цвета.");
 
                         ImGuiHelpers.ScaledDummy(5.0f);
-                        settingsChanged |= ImGui.DragFloat("Icon Scale", ref currentSetting.Scale, 0.01f, 0.05f, 20.0f);
+                        settingsChanged |= ImGui.DragFloat(T("Icon Scale", "Размер значка"), ref currentSetting.Scale, 0.01f, 0.05f, 20.0f);
+                        Hint("Resize only this type of marker.", "Множитель размера только для выбранного типа значков.");
                     }
 
                     ImGui.SetCursorPosY(ImGui.GetContentRegionMax().Y - 25.0f * ImGuiHelpers.GlobalScale);
-                    if (ImGui.Button("Reset to Default", new Vector2(ImGui.GetContentRegionAvail().X, 25.0f * ImGuiHelpers.GlobalScale))) {
+                    if (ImGui.Button(T("Reset to Default", "Сбросить значок"), new Vector2(ImGui.GetContentRegionAvail().X, 25.0f * ImGuiHelpers.GlobalScale))) {
                         currentSetting.Reset();
                         System.IconConfig.Save();
                     }
 
+                    Hint("Reset this marker type only.", "Сбрасывает только выбранный тип значков.");
                     if (settingsChanged) {
                         System.IconConfig.Save();
                     }
