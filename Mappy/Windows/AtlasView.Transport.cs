@@ -98,6 +98,7 @@ internal sealed partial class AtlasView
     internal void DrawTransportRoutes()
     {
         if (!System.SystemConfig.ShowTransportRoutes || world) return;
+        var hideChocoboDots = IsRegional && !System.SystemConfig.ShowRegionalChocoboDots;
         var onlyHover = System.SystemConfig.RoutesOnHover;
         var active = ImGui.IsPopupOpen(RoutesPopup) ? menuStop : stopHover;
         if (onlyHover && !IsRegional && active == null) return;
@@ -114,8 +115,6 @@ internal sealed partial class AtlasView
             var start = origin + (IsRegional ? Project(from.Map,from.Position) : from.Position) * scale;
             if (onlyHover) {
                 if (IsRegional) {
-                    dl.AddCircleFilled(start,5*unit,outline);
-                    dl.AddCircleFilled(start,3*unit,ImGui.GetColorU32(new Vector4(1,.83f,.24f,1)));
                     if (!ImGui.IsWindowHovered() || Vector2.Distance(start,ImGui.GetMousePos()) > 10*unit) continue;
                 } else if (active != from) continue;
             }
@@ -139,11 +138,25 @@ internal sealed partial class AtlasView
                     lineStart += Vector2.Normalize(control-start) * 13*unit;
                 dl.AddBezierQuadratic(lineStart,control,end,outline,4.6f*unit);
                 dl.AddBezierQuadratic(lineStart,control,end,color,2.4f*unit);
-                if (outside || IsRegional) {
+                if (outside) {
                     dl.AddCircleFilled(end,5*unit,outline);
                     dl.AddCircleFilled(end,3.5f*unit,color);
                 }
             }
+        }
+        // Draw stops last so direction colors never overwrite the transport type.
+        if (!IsRegional) return;
+        foreach (var stop in Network.Routes.Keys) {
+            if (Parent(stop.Map) != id || (hideChocoboDots && stop.Icon == 60311)) continue;
+            if (System.IconConfig.IconSettingMap.TryGetValue(stop.Icon,out var setting) && setting.Hide) continue;
+            var point = origin + Project(stop.Map,stop.Position) * scale;
+            var tint = stop.Icon switch {
+                60311 => new Vector4(1,.83f,.24f,1),
+                60352 => new Vector4(.82f,.47f,1,1),
+                _ => new Vector4(.08f,.84f,1,1)
+            };
+            dl.AddCircleFilled(point,5.5f*unit,outline);
+            dl.AddCircleFilled(point,3.8f*unit,ImGui.GetColorU32(tint));
         }
     }
 }
