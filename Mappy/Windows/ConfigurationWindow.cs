@@ -195,8 +195,12 @@ public class MapFunctionsTab : ITabItem
 
         ImGuiTweaks.Header(T("Transport", "Транспорт"));
         configChanged |= ImGui.Checkbox(T("Show transport routes", "Показывать маршруты транспорта"), ref System.SystemConfig.ShowTransportRoutes);
-        Hint("Draw schematic links for chocobos, ferries and airships. Match the colors to the destination list. Short branches lead off the map.",
-            "Схема маршрутов чокобо, паромов и воздушных кораблей. Цвет линии соответствует точке у названия. Короткие ветви ведут за пределы карты.");
+        Hint("Show schematic routes to stops or exits on this map.", "Показывает схему пути до остановки или выхода с карты.");
+        using (ImRaii.Disabled(!System.SystemConfig.ShowTransportRoutes)) {
+            configChanged |= ImGui.Checkbox(T("Only on hover", "Только при наведении"), ref System.SystemConfig.RoutesOnHover);
+            Hint("Hover over a stop to isolate its routes. The list stays visible while choosing a destination.",
+                "Наведите на остановку, чтобы увидеть её маршруты. Линии остаются при выборе направления.");
+        }
 
         ImGuiTweaks.Header(T("Link Behaviors", "Ссылки на карту"));
         using (ImRaii.PushIndent()) {

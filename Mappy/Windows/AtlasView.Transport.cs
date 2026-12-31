@@ -76,29 +76,31 @@ internal sealed partial class AtlasView
         ImGui.SameLine();
     }
 
-    private readonly Dictionary<(uint,uint),List<Vector2>> routeGates = new();
-    private Vector2 OutsideEndpoint(Stop from, Stop to, int index, int count)
+    private readonly RouteExits exits = new(id => {
+        var result = new List<RouteExits.Exit>();
+        if (!Service.DataManager.GetExcelSheet<Map>().TryGetRow(id,out var map) || map.MapMarkerRange == 0) return result;
+        foreach (var m in Service.DataManager.GetSubrowExcelSheet<MapMarker>().GetRow(map.MapMarkerRange))
+            if (m.DataType == 1 && m.DataKey.RowId != 0)
+                result.Add(new(m.DataKey.RowId,new Vector2(m.X,m.Y),(uint)m.Icon));
+        return result;
+    });
+
+    private string RouteLabel(Stop from, Stop to)
     {
-        if (!routeGates.TryGetValue((from.Map,to.Map),out var exits)) {
-            var map = Service.DataManager.GetExcelSheet<Map>().GetRow(from.Map);
-            routeGates[(from.Map,to.Map)] = exits = Gates(map,to.Map);
-        }
-        if (from.Icon == 60311 && exits.Count != 0) {
-            var nearest = exits[0];
-            foreach (var gate in exits)
-                if (Vector2.DistanceSquared(from.Position,gate) < Vector2.DistanceSquared(from.Position,nearest))
-                    nearest = gate;
-            if (Vector2.DistanceSquared(from.Position,nearest) > 80*80) return nearest;
-        }
-        // Destinations on other maps have no local pixel. Use a short fan,
-        // never interpret the destination's coordinates as local coordinates.
-        var angle = -MathF.PI / 2 + (index - (count - 1) / 2f) * .59f;
-        return from.Position + new Vector2(MathF.Cos(angle),MathF.Sin(angle)) * 116;
+        if (!System.SystemConfig.ShowTransportRoutes || from.Map == to.Map) return to.Label;
+        var exit = exits.Find(from,to);
+        if (exit == null) return to.Label + (UiLanguage.Russian ? " (за картой)" : " (off map)");
+        if (exit.Value.Map == to.Map) return to.Label;
+        var via = Service.DataManager.GetExcelSheet<Map>().GetRow(exit.Value.Map).PlaceName.Value.Name.ExtractText();
+        return to.Label + (UiLanguage.Russian ? " · через " : " · via ") + via;
     }
 
     internal void DrawTransportRoutes()
     {
         if (!System.SystemConfig.ShowTransportRoutes || world) return;
+        var onlyHover = System.SystemConfig.RoutesOnHover;
+        var active = ImGui.IsPopupOpen(RoutesPopup) ? menuStop : stopHover;
+        if (onlyHover && !IsRegional && active == null) return;
         var id = Selected();
         if (id == 750) id = 697;
         var origin = ImGui.GetWindowPos() + System.MapRenderer.DrawPosition;
@@ -110,20 +112,33 @@ internal sealed partial class AtlasView
             if (IsRegional ? Parent(from.Map) != id : from.Map != id) continue;
             if (System.IconConfig.IconSettingMap.TryGetValue(from.Icon,out var icon) && icon.Hide) continue;
             var start = origin + (IsRegional ? Project(from.Map,from.Position) : from.Position) * scale;
+            if (onlyHover) {
+                if (IsRegional) {
+                    dl.AddCircleFilled(start,5*unit,outline);
+                    dl.AddCircleFilled(start,3*unit,ImGui.GetColorU32(new Vector4(1,.83f,.24f,1)));
+                    if (!ImGui.IsWindowHovered() || Vector2.Distance(start,ImGui.GetMousePos()) > 10*unit) continue;
+                } else if (active != from) continue;
+            }
             for (var i = 0; i < targets.Count; i++) {
                 var to = targets[i];
                 if (IsRegional && Parent(to.Map) != id) continue;
                 var outside = !IsRegional && from.Map != to.Map;
+                var exit = outside ? exits.Find(from,to) : null;
+                if (outside && exit == null) continue;
                 var destination = IsRegional ? Project(to.Map,to.Position)
-                    : outside ? OutsideEndpoint(from,to,i,targets.Count) : to.Position;
+                    : exit?.Point ?? to.Position;
                 var end = origin + destination * scale;
                 var delta = end - start;
                 if (delta.LengthSquared() < 4) continue;
                 var color = RouteColor(from,to);
-                var bend = outside ? (i - (targets.Count-1)*.5f)*.16f : 0;
+                // Keep routes sharing an exit separated by a consistent screen distance.
+                var bend = outside ? (i - (targets.Count-1)*.5f) * Math.Min(.16f, 18*unit/delta.Length()) : 0;
                 var control = (start+end)*.5f + new Vector2(-delta.Y,delta.X)*bend;
-                dl.AddBezierQuadratic(start,control,end,outline,4.6f*unit);
-                dl.AddBezierQuadratic(start,control,end,color,2.4f*unit);
+                var lineStart = start;
+                if (onlyHover && !IsRegional && delta.Length() > 25*unit)
+                    lineStart += Vector2.Normalize(control-start) * 13*unit;
+                dl.AddBezierQuadratic(lineStart,control,end,outline,4.6f*unit);
+                dl.AddBezierQuadratic(lineStart,control,end,color,2.4f*unit);
                 if (outside || IsRegional) {
                     dl.AddCircleFilled(end,5*unit,outline);
                     dl.AddCircleFilled(end,3.5f*unit,color);

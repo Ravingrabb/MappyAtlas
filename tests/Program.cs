@@ -29,3 +29,16 @@ if(graph.Routes[pier].Single().Map!=3)throw new Exception("Sweetbloom Pier");
 foreach(var s in graph.Routes.Keys.Where(x=>x.Map is 2 or 5 or 3))
     Console.WriteLine(s.Label+" -> "+string.Join(", ",graph.Routes[s].Select(x=>x.Label)));
 
+
+var exits = new RouteExits(id => markers.GetRow(maps.GetRow(id).MapMarkerRange)
+    .Where(m=>m.DataType==1 && m.DataKey.RowId!=0)
+    .Select(m=>new RouteExits.Exit(m.DataKey.RowId,new(m.X,m.Y),(uint)m.Icon)).ToList());
+var east = graph.Find(5,60311,new(827,1301))!;
+var grid = graph.Find(2,60311,new(1085,1160))!;
+if (exits.Find(east,grid) is not { Map:4, Point.X:511, Point.Y:1314 }) throw new Exception("East Shroud exit");
+if (exits.Find(grid,east) is not { Map:4 }) throw new Exception("New Gridania exit");
+if (exits.Find(pier,graph.Routes[pier].Single()) is not {Map:3,Point.X:372}) throw new Exception("Pier label");
+foreach(var (a,b) in new[]{(89u,88u),(88u,89u),(89u,90u),(90u,89u)})
+    if(!markers.GetRow(maps.GetRow(a).MapMarkerRange).Any(m=>m.DataType==1&&m.DataKey.RowId==b&&m.Icon==0))
+        throw new Exception("Neighbor label");
+Console.WriteLine("Shroud exits and region links OK");

@@ -49,6 +49,7 @@ public class SystemConfig : CharacterConfiguration
 {
     public bool RussianSettings;
     public bool ShowTransportRoutes;
+    public bool RoutesOnHover = true;
     public TransitionSettings? SavedTransitions;
     public TransitionSettings CaptureTransitions() => new(
         ZoomBlendWidth, FocusEntrance,

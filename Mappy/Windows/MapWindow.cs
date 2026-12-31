@@ -146,6 +146,7 @@ public class MapWindow : Window
 
 
         System.MapRenderer.DrawDynamicElements();
+        if (System.SystemConfig.RoutesOnHover) Atlas.DrawTransportRoutes();
         Atlas.DrawZoneNames();
         Atlas.Player();
         Atlas.RememberDrawnScale();

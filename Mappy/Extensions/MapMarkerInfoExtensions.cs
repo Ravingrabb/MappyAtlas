@@ -45,6 +45,7 @@ public static class MapMarkerInfoExtensions {
     }
 
     private static void TryDrawText(MapMarkerInfo marker, MarkerInfo markerInfo, SeString tooltipText) {
+        if (System.MapWindow.Atlas.IsNeighbor(markerInfo.MapLink)) return;
         if (!System.SystemConfig.ShowTextLabels) return;
 
         var textTypeScalar = marker.MapMarker.SubtextStyle switch {

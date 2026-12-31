@@ -189,7 +189,7 @@ internal sealed partial class AtlasView
             ImGui.TextUnformatted(UiLanguage.Russian?"Показать на карте":"Preview on map");
             foreach(var target in Network.Routes[stop]){
                 RouteDot(stop,target);
-                ImGui.TextUnformatted(target.Label);
+                ImGui.TextUnformatted(RouteLabel(stop,target));
             }
             ImGui.EndTooltip();
         }
@@ -222,7 +222,7 @@ internal sealed partial class AtlasView
             ImGui.Separator();
             foreach(var target in transport.Routes[menuStop]){
                 RouteDot(menuStop,target);
-                if(ImGui.Selectable($"{target.Label}##{target.Map}-{target.X}-{target.Y}")){
+                if(ImGui.Selectable($"{RouteLabel(menuStop,target)}##{target.Map}-{target.X}-{target.Y}")){
                     Preview(target);
                     ImGui.CloseCurrentPopup();
                     break;
@@ -269,7 +269,9 @@ internal sealed partial class AtlasView
             questDown=null;
             if(pressed!=0 && pressed==hover && Service.DataManager.GetExcelSheet<Map>().TryGetRow(hover,out var row)){
                 animate=false;
-                if(!world && !IsRegional && Selected()!=hover) SaveForBack();
+                var neighbor = IsRegional && regionPaths.ContainsKey(hover);
+                if((neighbor || (!world && !IsRegional)) && Selected()!=hover) SaveForBack();
+                if(neighbor) StartConnection(Selected(),row);
                 System.SystemConfig.FollowPlayer=false;
                 if(drawn.Map!=0)scales[drawn.Map]=drawn.Scale;
                 back=default;
@@ -282,7 +284,7 @@ internal sealed partial class AtlasView
                     System.MapRenderer.DrawOffset=Half-point;
                 }
                 var config=System.SystemConfig;
-                if(world && regionPaths.ContainsKey(hover)){
+                if(neighbor || (world && regionPaths.ContainsKey(hover))){
                     fitRegion=hover;resetOverview=true;fromRegion=0;
                     MapRenderer.MapRenderer.Scale=Overview(ImGui.GetWindowSize());
                 }else MapRenderer.MapRenderer.Scale=config.AutoZoom?row.SizeFactor*.01f*config.AutoZoomScaleFactor:
@@ -339,6 +341,12 @@ internal sealed partial class AtlasView
                 if(text.Length>0 && seen.Add((m.X,m.Y)))labels.Add((new Vector2(m.X,m.Y),text,m.SubtextOrientation==0?2:(int)m.SubtextOrientation,m.DataKey.RowId));
                 continue;
             }
+            if(IsNeighbor(m.DataKey.RowId) && m.DataType==1 && m.Icon==0){
+                var title=m.PlaceNameSubtext.Value.Name.ExtractText().Trim();
+                if(title.Length==0)title=Service.DataManager.GetExcelSheet<Map>().GetRow(m.DataKey.RowId).PlaceName.Value.Name.ExtractText();
+                labels.Add((new Vector2(m.X,m.Y),title,0,m.DataKey.RowId));
+                continue;
+            }
             if(m.DataType!=1 || (world?m.Icon!=60442:!Classes.DrawHelpers.IsRegionIcon((uint)m.Icon)))continue;
             var name=m.PlaceNameSubtext.Value.Name.ExtractText().Trim();
             if(name.Length==0 || !seen.Add((m.X,m.Y)))continue;
@@ -360,6 +368,7 @@ internal sealed partial class AtlasView
 
     internal void DrawZoneNames(){
         hoveredWorldLabel=0;
+        DrawConnection();
         if(labels.Count==0 || (!world && !IsRegional && !System.SystemConfig.ShowTextLabels))return;
         var dl=ImGui.GetWindowDrawList();
         var origin=ImGui.GetWindowPos()+System.MapRenderer.DrawPosition;
@@ -379,6 +388,8 @@ internal sealed partial class AtlasView
             p+=side switch{
                 1=>new Vector2(-size.X/2-gap,0),2=>new Vector2(size.X/2+gap,0),
                 3=>new Vector2(0,size.Y/2+gap),4=>new Vector2(0,-size.Y/2-gap),_=>Vector2.Zero};
+            var neighbor=IsNeighbor(destination);
+            if(neighbor) p=Vector2.Clamp(p,start+new Vector2(6,35),Vector2.Max(start+new Vector2(6,35),end-size-new Vector2(6,28)));
             for(int i=0;i<5;i++){
                 var pos=p+new Vector2(0,(i%2==0?1:-1)*((i+1)/2)*(size.Y+5));
                 var lo=pos-new Vector2(4,2);
@@ -390,12 +401,13 @@ internal sealed partial class AtlasView
                 if(overlap)continue;
                 occupied.Add((lo,hi));
                 if(ImGui.IsMouseHoveringRect(lo,hi)){
+                    if(neighbor)blocked=false;
                     hover=destination;hoverPoint=anchor;
                     if(world)hoveredWorldLabel=destination;
                 }
                 for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)
                     if(x!=0 || y!=0)dl.AddText(font,fontSize,pos+new Vector2(x,y),shadow,name);
-                dl.AddText(font,fontSize,pos,ink,name);
+                dl.AddText(font,fontSize,pos,neighbor?ImGui.GetColorU32(new Vector4(1,.83f,.33f,1)):ink,name);
                 break;
             }
         }

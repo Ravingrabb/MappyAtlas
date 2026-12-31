@@ -43,7 +43,9 @@ For updates, disable Atlas, replace the extracted files in the same folder and r
 | Click an aetheryte | Review the current gil quote. Only **Yes** requests teleportation. |
 | Back | After an exit or transport preview, restore the previous map, zoom and position. Closing the map clears the history. |
 
-Enable **Map Functions → Transport → Show transport routes** to draw schematic connections. Colored dots in the tooltip and destination picker match the lines. Short branches indicate off-map destinations. Region maps connect stops within the region. These lines do not trace actual travel paths.
+Enable **Map Functions → Transport → Show transport routes**. **Only on hover** is on by default. Hover over a stop or a gold dot on a regional map. The colors match the destination list. Lines show suggested connections to stops, departure labels or nearby exits. A “via” name identifies the first intermediate map. When no exit is known, use the destination preview. The actual ride may differ.
+
+Click a gold neighboring region name to open the full region. The reverse connection pulses for four seconds when a matching marker is available.
 
 **Zoom Options** controls quest zoom, icon sizes, glow and label size. **Map transitions** controls the zoom thresholds (0.520, 1.830, 0.900 by default) and the zoom-based local blend. Disable **Lock Center on Map** if you want to focus on arrival points.
 
