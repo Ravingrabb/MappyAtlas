@@ -154,7 +154,13 @@ public class MapWindow : Window
 
     private void DrawToolbar()
     {
-        if (!ShouldShowToolbar()) return;
+        if (!ShouldShowToolbar()) {
+            if (Atlas.CanGoBack) {
+                Atlas.DrawBackButton();
+                if (ImGui.IsItemHovered()) HoveredFlags |= HoverFlags.Toolbar;
+            }
+            return;
+        }
 
         using (ImRaii.Group()) {
             mapToolbar.Draw();
@@ -362,6 +368,7 @@ public class MapWindow : Window
 
     public override unsafe void OnClose()
     {
+        Atlas.ClearHistory();
         Travel.Cancel();
         AgentMap.Instance()->Hide();
 

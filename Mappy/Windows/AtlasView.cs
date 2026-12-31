@@ -12,7 +12,7 @@ using Lumina.Excel.Sheets;
 
 namespace Mappy.Windows;
 
-internal sealed class AtlasView
+internal sealed partial class AtlasView
 {
 
     private static readonly Vector2 Half=new(1024);
@@ -179,21 +179,24 @@ internal sealed class AtlasView
     private const string RoutesPopup="##MappyAtlasDestinations";
     internal bool TransportHover(uint icon,Vector2 pixel){
         if(icon is not (60311 or 60352 or 60339 or 60456))return false;
-        if(transport==null){
-            var maps=Service.DataManager.GetExcelSheet<Map>();
-            var stands=Service.DataManager.GetExcelSheet<ChocoboTaxiStand>();
-            transport=new TransportRoutes(id=>maps.GetRow(id),id=>stands.TryGetRow(id,out var s)?s:null);
-        }
-        var stop=transport.Find(Selected(),icon,pixel);
+        var stop=Network.Find(Selected(),icon,pixel);
         if(stop==null)return false;
         BlockLink();
         stopHover=stop;
         ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
-        var routes=transport.Routes[stop];
-        ImGui.SetTooltip((UiLanguage.Russian?"Показать на карте":"Preview on map")+"\n"+string.Join("\n",routes.ConvertAll(x=>"• "+x.Label)));
+        if(System.IconConfig.IconSettingMap[icon].AllowTooltip){
+            ImGui.BeginTooltip();
+            ImGui.TextUnformatted(UiLanguage.Russian?"Показать на карте":"Preview on map");
+            foreach(var target in Network.Routes[stop]){
+                RouteDot(stop,target);
+                ImGui.TextUnformatted(target.Label);
+            }
+            ImGui.EndTooltip();
+        }
         return true;
     }
     private void Preview(TransportRoutes.Stop target){
+        SaveForBack();
         animate=false;layerId=0;back=default;fromRegion=0;
         System.SystemConfig.FollowPlayer=false;
         if(Selected()!=target.Map)System.IntegrationsController.OpenMap(target.Map);
@@ -218,6 +221,7 @@ internal sealed class AtlasView
             ImGui.TextUnformatted(UiLanguage.Russian?"Показать место прибытия":"Preview arrival");
             ImGui.Separator();
             foreach(var target in transport.Routes[menuStop]){
+                RouteDot(menuStop,target);
                 if(ImGui.Selectable($"{target.Label}##{target.Map}-{target.X}-{target.Y}")){
                     Preview(target);
                     ImGui.CloseCurrentPopup();
@@ -265,6 +269,7 @@ internal sealed class AtlasView
             questDown=null;
             if(pressed!=0 && pressed==hover && Service.DataManager.GetExcelSheet<Map>().TryGetRow(hover,out var row)){
                 animate=false;
+                if(!world && !IsRegional && Selected()!=hover) SaveForBack();
                 System.SystemConfig.FollowPlayer=false;
                 if(drawn.Map!=0)scales[drawn.Map]=drawn.Scale;
                 back=default;

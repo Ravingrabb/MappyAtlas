@@ -13,6 +13,27 @@ internal sealed class TransportRoutes
         public Vector2 Position => new(X,Y);
     }
     internal readonly Dictionary<Stop,List<Stop>> Routes=new();
+    // A return trip shares its color with the outward trip. Adjacent edges
+    // must differ even when the reverse route appears in another order.
+    private readonly Dictionary<(Stop,Stop),int> colors = new();
+    internal int ColorIndex(Stop from, Stop to) => colors[(from,to)];
+
+    private void AssignColors()
+    {
+        var used = new Dictionary<Stop,HashSet<int>>();
+        foreach (var (from,targets) in Routes)
+        foreach (var to in targets) {
+            if (colors.ContainsKey((from,to))) continue;
+            if (!used.TryGetValue(from,out var a)) used[from] = a = new();
+            if (!used.TryGetValue(to,out var b)) used[to] = b = new();
+            var index = 0;
+            while (a.Contains(index) || b.Contains(index)) index++;
+            a.Add(index);
+            b.Add(index);
+            colors[(from,to)] = colors[(to,from)] = index;
+        }
+    }
+
     private const uint StandBase=0x120000;
     private static readonly (uint Key,uint Map,int X,int Y)[] Porters=[
         (2, 2, 1085, 1160),
@@ -161,6 +182,7 @@ internal sealed class TransportRoutes
             Pair(city,Dock(219,1320,1006,60352));
         }
         Pair(Dock(219,1320,1006,60352),Dock(196,881,1424,60352));
+        AssignColors();
     }
     internal Stop? Find(uint map,uint icon,Vector2 point){
         if(map==750)map=697;

@@ -26,6 +26,11 @@ public unsafe class MapToolbar {
 
         ImGui.SetCursorPos(new Vector2(borderPadding, borderPadding) * ImGuiHelpers.GlobalScale);
 
+        if (System.MapWindow.Atlas.CanGoBack) {
+            System.MapWindow.Atlas.DrawBackButton();
+            ImGui.SameLine();
+        }
+
         if (MappyGuiTweaks.IconButton(FontAwesomeIcon.ArrowUp, "up", "Open Parent Map")) {
             using var valueArgs = new RentedAtkValues(1);
             valueArgs[0].SetInt(5);

@@ -6,7 +6,7 @@
 
 Mappy Atlas is a map replacement for Final Fantasy XIV and Dalamud. I originally built it for personal use. **Inspired by OpenMap for WoW Forever**, this fork of Mappy lets you explore a region, zoom into a zone and preview where a ferry, airship or chocobo will take you.
 
-**0.5.6 · experimental · Windows · Dalamud API 15**
+**0.5.7 · experimental · Windows · Dalamud API 15**
 
 This is an independent community fork. Please report Atlas issues here instead of contacting the upstream maintainers.
 
@@ -25,7 +25,7 @@ Choose English or Russian in the **Language / Язык** tab. Hover over a contr
 ### Manual installation
 
 1. Complete step 1 above.
-2. In this repository’s **Releases**, download the **MappyAtlas-0.5.6.zip** binary asset. Extract the entire archive into a permanent folder. The automatic GitHub source archives require a build.
+2. In this repository’s **Releases**, download the **MappyAtlas-0.5.7.zip** binary asset. Extract the entire archive into a permanent folder. The automatic GitHub source archives require a build.
 3. In FFXIV, open **/xlsettings → Experimental → Dev Plugin Locations**. Add the full path to **MappyAtlas.dll**, click **+** and save.
 4. Open **/xlplugins → Dev Tools → Installed Dev Plugins**, enable **Mappy Atlas** and press **M**. If prompted about spoilers, hold Ctrl + Shift while clicking **I understand**.
 
@@ -41,6 +41,9 @@ For updates, disable Atlas, replace the extracted files in the same folder and r
 | Click a quest | Focus its location when the client supplies a matching target. |
 | Hover a supported transport icon | See destinations. Click to preview a single route or choose from a list. No travel or payment occurs. |
 | Click an aetheryte | Review the current gil quote. Only **Yes** requests teleportation. |
+| Back | After an exit or transport preview, restore the previous map, zoom and position. Closing the map clears the history. |
+
+Enable **Map Functions → Transport → Show transport routes** to draw schematic connections. Colored dots in the tooltip and destination picker match the lines. Short branches indicate off-map destinations. Region maps connect stops within the region. These lines do not trace actual travel paths.
 
 **Zoom Options** controls quest zoom, icon sizes, glow and label size. **Map transitions** controls the zoom thresholds (0.520, 1.830, 0.900 by default) and the zoom-based local blend. Disable **Lock Center on Map** if you want to focus on arrival points.
 

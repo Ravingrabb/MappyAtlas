@@ -193,6 +193,11 @@ public class MapFunctionsTab : ITabItem
             DrawCenterModeRadio();
         }
 
+        ImGuiTweaks.Header(T("Transport", "Транспорт"));
+        configChanged |= ImGui.Checkbox(T("Show transport routes", "Показывать маршруты транспорта"), ref System.SystemConfig.ShowTransportRoutes);
+        Hint("Draw schematic links for chocobos, ferries and airships. Match the colors to the destination list. Short branches lead off the map.",
+            "Схема маршрутов чокобо, паромов и воздушных кораблей. Цвет линии соответствует точке у названия. Короткие ветви ведут за пределы карты.");
+
         ImGuiTweaks.Header(T("Link Behaviors", "Ссылки на карту"));
         using (ImRaii.PushIndent()) {
             configChanged |= ImGui.Checkbox(T("Center on Flags", "Метки"), ref System.SystemConfig.CenterOnFlag);

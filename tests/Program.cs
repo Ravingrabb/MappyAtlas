@@ -17,6 +17,13 @@ foreach(var stop in graph.Routes.Keys.Concat(graph.Routes.Values.SelectMany(x=>x
     if(string.IsNullOrWhiteSpace(stop.Label)||stop.Label.Any(c=>c>=0x0400 && c<=0x04ff))throw new Exception(stop.Label);
     if(stop.Icon!=0 && graph.Find(stop.Map,stop.Icon,stop.Position)!=stop)throw new Exception("Hit test failed");
 }
+foreach (var (from,targets) in graph.Routes) {
+    if(targets.Select(to=>graph.ColorIndex(from,to)).Distinct().Count()!=targets.Count)
+        throw new Exception("Duplicate departure color");
+    foreach(var to in targets)
+        if(graph.ColorIndex(from,to)!=graph.ColorIndex(to,from))throw new Exception("Reverse color mismatch");
+}
+Console.WriteLine("Colors used: "+graph.Routes.Max(pair=>pair.Value.Max(to=>graph.ColorIndex(pair.Key,to))+1));
 var pier=graph.Find(5,60456,new(446,1094))!;
 if(graph.Routes[pier].Single().Map!=3)throw new Exception("Sweetbloom Pier");
 foreach(var s in graph.Routes.Keys.Where(x=>x.Map is 2 or 5 or 3))
