@@ -3,7 +3,7 @@
     "Author": "Mappy Atlas contributors, MidoriKami, harbingerftw",
     "Name": "Mappy Atlas",
     "InternalName": "MappyAtlas",
-    "AssemblyVersion": "0.5.4.0",
+    "AssemblyVersion": "0.5.6.0",
     "Description": "Originally built for personal use. Inspired by OpenMap for WoW Forever. A Mappy fork with zoomable maps, quest focus and transport previews.",
     "ApplicableVersion": "any",
     "Tags": [
@@ -24,12 +24,12 @@
     "LoadPriority": 0,
     "Punchline": "Explore regions and preview travel routes. Disable Mappy first.",
     "AcceptsFeedback": false,
-    "DownloadLinkInstall": "https://github.com/ravingrabb/MappyAtlas/releases/download/v0.5.4/MappyAtlas-0.5.4.zip",
-    "LastUpdate": 1798708600,
-    "DownloadLinkUpdate": "https://github.com/ravingrabb/MappyAtlas/releases/download/v0.5.4/MappyAtlas-0.5.4.zip",
-    "DownloadLinkTesting": "https://github.com/ravingrabb/MappyAtlas/releases/download/v0.5.4/MappyAtlas-0.5.4.zip",
-    "IsHide": false,
+    "DownloadLinkInstall": "https://github.com/ravingrabb/MappyAtlas/releases/download/v0.5.6/MappyAtlas-0.5.6.zip",
+    "DownloadLinkTesting": "https://github.com/ravingrabb/MappyAtlas/releases/download/v0.5.6/MappyAtlas-0.5.6.zip",
     "IsTestingExclusive": false,
-    "RepoUrl": "https://github.com/ravingrabb/MappyAtlas"
+    "LastUpdate": 1798710264,
+    "IsHide": false,
+    "RepoUrl": "https://github.com/ravingrabb/MappyAtlas",
+    "DownloadLinkUpdate": "https://github.com/ravingrabb/MappyAtlas/releases/download/v0.5.6/MappyAtlas-0.5.6.zip"
   }
 ]
