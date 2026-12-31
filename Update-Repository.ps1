@@ -19,6 +19,7 @@ $repo = 'https://github.com/ravingrabb/MappyAtlas'
 $url = "$repo/releases/download/v$version/$file"
 $plugin | Add-Member -Force -NotePropertyMembers @{
     RepoUrl = $repo
+    IconUrl = "https://raw.githubusercontent.com/Ravingrabb/MappyAtlas/v$version/Mappy/images/icon.png"
     LastUpdate = $time
     DownloadLinkInstall = $url
     DownloadLinkUpdate = $url

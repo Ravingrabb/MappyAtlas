@@ -57,13 +57,13 @@ internal sealed partial class AtlasView
         new(1,.87f,.04f,1), new(.25f,.42f,1,1), new(1,.14f,.38f,1), new(.02f,.95f,.65f,1)
     ];
 
-    private uint RouteColor(Stop from, Stop to)
+    private uint RouteColor(Stop from, Stop to, float alpha = 1f)
     {
         var index = Network.ColorIndex(from,to);
-        if (index < Palette.Length) return ImGui.GetColorU32(Palette[index]);
+        if (index < Palette.Length) return ImGui.GetColorU32(Palette[index] with { W = alpha });
         var hue = index * 2.4f;
         return ImGui.GetColorU32(new Vector4(.55f+.45f*MathF.Cos(hue),
-            .55f+.45f*MathF.Cos(hue+2.1f),.55f+.45f*MathF.Cos(hue-2.1f),1));
+            .55f+.45f*MathF.Cos(hue+2.1f),.55f+.45f*MathF.Cos(hue-2.1f),alpha));
     }
 
     private void RouteDot(Stop from, Stop to)
@@ -95,9 +95,13 @@ internal sealed partial class AtlasView
         return to.Label + (UiLanguage.Russian ? " · через " : " · via ") + via;
     }
 
+    private readonly HashSet<(Stop, Stop)> drawnRoutes = new();
+
     internal void DrawTransportRoutes()
     {
         if (!System.SystemConfig.ShowTransportRoutes || world) return;
+        if (IsRegional && !System.SystemConfig.ShowRegionalTransportDots) return;
+        drawnRoutes.Clear();
         var onlyHover = System.SystemConfig.RoutesOnHover;
         var active = ImGui.IsPopupOpen(RoutesPopup) ? menuStop : stopHover;
         if (onlyHover && !IsRegional && active == null) return;
@@ -107,6 +111,7 @@ internal sealed partial class AtlasView
         var scale = MapRenderer.MapRenderer.Scale;
         var unit = ImGuiHelpers.GlobalScale;
         var dl = ImGui.GetWindowDrawList();
+        var lineOutline = ImGui.GetColorU32(new Vector4(.09f,.055f,.025f,.38f));
         var outline = ImGui.GetColorU32(new Vector4(.09f,.055f,.025f,.86f));
         foreach (var (from,targets) in Network.Routes) {
             if (IsRegional ? Parent(from.Map) != id : from.Map != id) continue;
@@ -128,14 +133,17 @@ internal sealed partial class AtlasView
                 var end = origin + destination * scale;
                 var delta = end - start;
                 if (delta.LengthSquared() < 4) continue;
-                var color = RouteColor(from,to);
+                // Do not double the opacity of round trips.
+                if (drawnRoutes.Contains((to,from))) continue;
+                drawnRoutes.Add((from,to));
+                var color = RouteColor(from,to,.74f);
                 // Keep routes sharing an exit separated by a consistent screen distance.
                 var bend = outside ? (i - (targets.Count-1)*.5f) * Math.Min(.16f, 18*unit/delta.Length()) : 0;
                 var control = (start+end)*.5f + new Vector2(-delta.Y,delta.X)*bend;
                 var lineStart = start;
-                if (onlyHover && !IsRegional && delta.Length() > 25*unit)
+                if (!IsRegional && delta.Length() > 25*unit)
                     lineStart += Vector2.Normalize(control-start) * 13*unit;
-                dl.AddBezierQuadratic(lineStart,control,end,outline,4.6f*unit);
+                dl.AddBezierQuadratic(lineStart,control,end,lineOutline,4.6f*unit);
                 dl.AddBezierQuadratic(lineStart,control,end,color,2.4f*unit);
                 if (outside) {
                     dl.AddCircleFilled(end,5*unit,outline);
@@ -144,7 +152,7 @@ internal sealed partial class AtlasView
             }
         }
         // Draw stops last so direction colors never overwrite the transport type.
-        if (!IsRegional || !System.SystemConfig.ShowRegionalTransportDots) return;
+        if (!IsRegional) return;
         foreach (var stop in Network.Routes.Keys) {
             if (Parent(stop.Map) != id) continue;
             if (System.IconConfig.IconSettingMap.TryGetValue(stop.Icon,out var setting) && setting.Hide) continue;

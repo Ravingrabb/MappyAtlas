@@ -52,7 +52,6 @@ public unsafe partial class MapRenderer : IDisposable
     public void DrawDynamicElements()
     {
         DrawFogOfWar();
-        if (!System.SystemConfig.RoutesOnHover) System.MapWindow.Atlas.DrawTransportRoutes();
         DrawMapMarkers();
     }
 

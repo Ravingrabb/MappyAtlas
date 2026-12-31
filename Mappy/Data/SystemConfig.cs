@@ -80,7 +80,7 @@ public class SystemConfig : CharacterConfiguration
     public bool RememberMapZoom = true;
     public bool ReverseWheel = true;
     public float RegionFit = .900f;
-    public float IconScale = 0.50f;
+    public float IconScale = 0.760f;
     public bool ShowMiscTooltips = true;
     public bool HideWithGameGui = true;
     public bool HideBetweenAreas = false;

@@ -378,7 +378,9 @@ internal sealed partial class AtlasView
         var ink=ImGui.GetColorU32(new Vector4(.55f,.88f,.95f,1f));
         occupied.Clear();
         var font=ImGui.GetFont();
-        var factor=world?Math.Clamp(.77f*MapRenderer.MapRenderer.Scale,1f,1.52f):Math.Clamp(2.15f*MapRenderer.MapRenderer.Scale,1f,1.52f);
+        var factor = System.SystemConfig.ScaleTextWithZoom
+            ? Math.Clamp((world ? .77f : 2.15f) * MapRenderer.MapRenderer.Scale, 1f, 1.52f)
+            : 1f;
         if(!world)factor*=Math.Clamp(System.SystemConfig.ZoneLabelScale,.45f,1.5f);
         var fontSize=ImGui.GetFontSize()*factor;
         foreach(var (anchor,name,side,destination) in labels){
