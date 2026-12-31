@@ -50,7 +50,8 @@ public class SystemConfig : CharacterConfiguration
     public bool RussianSettings;
     public bool ShowTransportRoutes;
     public bool RoutesOnHover = true;
-    public bool ShowRegionalChocoboDots = true;
+    [JsonPropertyName("ShowRegionalChocoboDots")] // Preserve the existing 0.5.7 preference.
+    public bool ShowRegionalTransportDots = true;
     public TransitionSettings? SavedTransitions;
     public TransitionSettings CaptureTransitions() => new(
         ZoomBlendWidth, FocusEntrance,

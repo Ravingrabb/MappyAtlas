@@ -98,7 +98,6 @@ internal sealed partial class AtlasView
     internal void DrawTransportRoutes()
     {
         if (!System.SystemConfig.ShowTransportRoutes || world) return;
-        var hideChocoboDots = IsRegional && !System.SystemConfig.ShowRegionalChocoboDots;
         var onlyHover = System.SystemConfig.RoutesOnHover;
         var active = ImGui.IsPopupOpen(RoutesPopup) ? menuStop : stopHover;
         if (onlyHover && !IsRegional && active == null) return;
@@ -145,9 +144,9 @@ internal sealed partial class AtlasView
             }
         }
         // Draw stops last so direction colors never overwrite the transport type.
-        if (!IsRegional) return;
+        if (!IsRegional || !System.SystemConfig.ShowRegionalTransportDots) return;
         foreach (var stop in Network.Routes.Keys) {
-            if (Parent(stop.Map) != id || (hideChocoboDots && stop.Icon == 60311)) continue;
+            if (Parent(stop.Map) != id) continue;
             if (System.IconConfig.IconSettingMap.TryGetValue(stop.Icon,out var setting) && setting.Hide) continue;
             var point = origin + Project(stop.Map,stop.Position) * scale;
             var tint = stop.Icon switch {

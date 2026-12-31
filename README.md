@@ -43,7 +43,7 @@ For updates, disable Atlas, replace the extracted files in the same folder and r
 | Click an aetheryte | Review the current gil quote. Only **Yes** requests teleportation. |
 | Back | After an exit or transport preview, restore the previous map, zoom and position. Closing the map clears the history. |
 
-Enable **Map Functions → Transport → Show transport routes**. **Only on hover** is on by default. On regional maps, gold dots mark chocobos, blue dots mark boats and purple dots mark airships. Turn off **Chocobo dots on region maps** to hide just the gold dots. The colors match the destination list. Lines show suggested connections to stops, departure labels or nearby exits. A “via” name identifies the first intermediate map. When no exit is known, use the destination preview. The actual ride may differ.
+Enable **Map Functions → Transport → Show transport routes**. **Only on hover** is on by default. On regional maps, gold dots mark chocobos, blue dots mark boats and purple dots mark airships. Turn off **Transport dots on region maps** to hide all three types of dots. The colors match the destination list. Lines show suggested connections to stops, departure labels or nearby exits. A “via” name identifies the first intermediate map. When no exit is known, use the destination preview. The actual ride may differ.
 
 Click a gold neighboring region name to open the full region. The reverse connection pulses for four seconds when a matching marker is available.
 
