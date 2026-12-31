@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using FFXIVClientStructs.FFXIV.Client.Game.Fate;
 using Lumina.Extensions;
 using Mappy.Classes;
@@ -18,7 +18,7 @@ public class FateModule : ModuleBase {
 
         var levelKind = "Lv. ";
         var level = fate.Value->MaxLevel == 255 ? "??" : fate.Value->Level.ToString();
-        if (fate.Value->EurekaFate == 3) {
+        if ((int)fate.Value->FateMode == 3) {
             levelKind = "\uE037";
         }
 
