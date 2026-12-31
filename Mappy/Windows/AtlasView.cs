@@ -175,7 +175,59 @@ internal sealed class AtlasView : IDisposable
         MapRenderer.MapRenderer.Scale=same?previousZoom:Math.Min(goal,.75f);
         animate=true;
     }
-    internal void BlockLink(){blocked=true;questHover=null;}
+    private TransportRoutes? transport;
+    private TransportRoutes.Stop? stopHover,stopDown,menuStop;
+    private const string RoutesPopup="##MappyAtlasDestinations";
+    internal bool TransportHover(uint icon,Vector2 pixel){
+        if(icon is not (60311 or 60352 or 60339 or 60456))return false;
+        if(transport==null){
+            var maps=Service.DataManager.GetExcelSheet<Map>();
+            var stands=Service.DataManager.GetExcelSheet<ChocoboTaxiStand>();
+            transport=new TransportRoutes(id=>maps.GetRow(id),id=>stands.TryGetRow(id,out var s)?s:null);
+        }
+        var stop=transport.Find(Selected(),icon,pixel);
+        if(stop==null)return false;
+        BlockLink();
+        stopHover=stop;
+        ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        var routes=transport.Routes[stop];
+        ImGui.SetTooltip((UiLanguage.Russian?"Показать на карте":"Preview on map")+"\n"+string.Join("\n",routes.ConvertAll(x=>"• "+x.Label)));
+        return true;
+    }
+    private void Preview(TransportRoutes.Stop target){
+        animate=false;layerId=0;back=default;fromRegion=0;
+        System.SystemConfig.FollowPlayer=false;
+        if(Selected()!=target.Map)System.IntegrationsController.OpenMap(target.Map);
+        System.MapRenderer.DrawOffset=Half-target.Position;
+        MapRenderer.MapRenderer.Scale=Math.Max(1f,System.SystemConfig.QuestClickZoom);
+        arrival=target.Position;arrivalMap=target.Map;arrivalTime=ImGui.GetTime();
+    }
+    private void RoutePicker(bool toolbar){
+        if(toolbar || !ImGui.IsWindowHovered())stopHover=null;
+        if(ImGui.IsMouseClicked(ImGuiMouseButton.Left))stopDown=stopHover;
+        if(Vector2.DistanceSquared(ImGui.GetMousePos(),down)>25)stopDown=null;
+        if(ImGui.IsMouseReleased(ImGuiMouseButton.Left)){
+            if(stopDown!=null && stopHover==stopDown && transport!=null){
+                var choices=transport.Routes[stopDown];
+                if(choices.Count==1)Preview(choices[0]);
+                else{menuStop=stopDown;ImGui.OpenPopup(RoutesPopup);}
+            }
+            stopDown=null;
+        }
+        if(menuStop==null || transport==null || !ImGui.BeginPopup(RoutesPopup))return;
+        try{
+            ImGui.TextUnformatted(UiLanguage.Russian?"Показать место прибытия":"Preview arrival");
+            ImGui.Separator();
+            foreach(var target in transport.Routes[menuStop]){
+                if(ImGui.Selectable($"{target.Label}##{target.Map}-{target.X}-{target.Y}")){
+                    Preview(target);
+                    ImGui.CloseCurrentPopup();
+                    break;
+                }
+            }
+        }finally{ImGui.EndPopup();}
+    }
+    internal void BlockLink(){blocked=true;questHover=null;stopHover=null;}
     internal void Link(uint destination,uint icon,Vector2 point){
         if(Classes.DrawHelpers.IsRegionIcon(icon)){
             if(!masks.TryGetValue(icon,out var mask)){
@@ -205,6 +257,7 @@ internal sealed class AtlasView : IDisposable
         if(toolbar || !ImGui.IsWindowHovered())questHover=null;
         if(questHover.HasValue)ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
         if(ImGui.IsMouseClicked(ImGuiMouseButton.Left)){questDown=questHover;pressed=hover;down=mouse;downPoint=hoverPoint;}
+        RoutePicker(toolbar);
         if(Vector2.DistanceSquared(mouse,down)>25){pressed=0;questDown=null;}
         if(hover!=0 && (!ImGui.IsMouseDown(ImGuiMouseButton.Left)||pressed!=0))
             ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
@@ -466,7 +519,7 @@ internal sealed class AtlasView : IDisposable
     internal float Minimum { get; private set; }=.18f;
     internal unsafe void Frame(){
         IndexRegions();
-        hover=0;blocked=false;questHover=null;
+        hover=0;blocked=false;questHover=null;stopHover=null;
         var id=AgentMap.Instance()->SelectedMapId;
         if(back.Map!=0 && (ImGui.IsMouseDragging(ImGuiMouseButton.Left) || (expected!=0 && expected!=id && back.Map!=id)))back=default;
         var size=ImGui.GetContentRegionAvail();
@@ -609,6 +662,7 @@ internal sealed class AtlasView : IDisposable
     private static unsafe uint Selected()=>AgentMap.Instance()->SelectedMapId;
     public void Dispose(){kept?.Dispose();kept=null;}
 }
+
 
 
 

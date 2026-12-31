@@ -117,6 +117,8 @@ public static class DrawHelpers
             return;
         }
         DrawIcon(markerInfo);
+        if(ImGui.IsItemHovered() && System.IconConfig.IconSettingMap[markerInfo.IconId].AllowClick &&
+           System.MapWindow.Atlas.TransportHover(markerInfo.IconId,markerInfo.Position/markerInfo.Scale))return;
         ProcessInteractions(markerInfo);
         DrawTooltip(markerInfo);
     }
@@ -340,6 +342,7 @@ public static class DrawHelpers
             _ => false,
         };
 }
+
 
 
 
