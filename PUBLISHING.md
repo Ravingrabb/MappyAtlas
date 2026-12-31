@@ -8,17 +8,12 @@ Originally built for personal use. Inspired by OpenMap for WoW Forever. A Dalamu
 
 ffxiv, final-fantasy-xiv, dalamud, dalamud-plugin, mappy, openmap, wow-forever, maps, xivlauncher
 
-**First publication**
+**Publishing the Dalamud feed**
 
-Create an empty GitHub repository. Run these commands from the local repository after replacing YOUR-ACCOUNT with your GitHub login.
-
-~~~powershell
-git remote add origin https://github.com/YOUR-ACCOUNT/MappyAtlas.git
-git push -u origin main
-git push origin v0.5.4
-~~~
-
-Create a GitHub pre-release for v0.5.4. Attach MappyAtlas-0.5.4.zip as the binary asset. Keep the corresponding source tag public. GitHub renders README.md by default. Both language links are relative.
+1. Push the source tag with `git push origin v0.5.4`. Create a public [GitHub pre-release](https://github.com/ravingrabb/MappyAtlas/releases/new) for that tag and attach `MappyAtlas-0.5.4.zip`. Publish it before pushing the feed.
+2. The first pluginmaster.json is already generated. For future releases run `./Update-Repository.ps1 ../MappyAtlas-0.5.4.zip` in PowerShell with the new archive name. Use a new version for every binary change. The script expects 0.x.y.0 in the manifest and v0.x.y on GitHub.
+3. Verify that DownloadLinkInstall downloads the intended ZIP while signed out. Commit any changed pluginmaster.json and run `git push origin main`.
+4. Check the raw URL in README.md and test installation in Dalamud. GitHub pre-releases listed here are available to everyone using this feed.
 
 **Maintaining the fork**
 

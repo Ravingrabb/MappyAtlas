@@ -10,11 +10,21 @@ This is an independent community fork. Please report Atlas issues here instead o
 ## Install
 
 1. Install XIVLauncher and enable Dalamud. Disable Mappy, Gratis and other map replacements before loading Atlas.
+2. If you installed Atlas manually, disable the dev copy and remove its DLL path from **Dev Plugin Locations**.
+3. Open **/xlsettings → Experimental → Custom Plugin Repositories**. Paste the following URL, click **+** and save.
+
+   `https://raw.githubusercontent.com/ravingrabb/MappyAtlas/main/pluginmaster.json`
+
+4. Open **/xlplugins → All Plugins**, search for **Mappy Atlas** and click **Install**. Press **M** to open the map. Use the plugin installer to check for updates. This feed includes experimental releases.
+
+### Manual installation
+
+1. Complete step 1 above.
 2. In this repository’s **Releases**, download the **MappyAtlas-0.5.4.zip** binary asset. Extract the entire archive into a permanent folder. The automatic GitHub source archives require a build.
 3. In FFXIV, open **/xlsettings → Experimental → Dev Plugin Locations**. Add the full path to **MappyAtlas.dll**, click **+** and save.
 4. Open **/xlplugins → Dev Tools → Installed Dev Plugins**, enable **Mappy Atlas** and press **M**. If prompted about spoilers, hold Ctrl + Shift while clicking **I understand**.
 
-For updates, disable Atlas, replace the extracted files in the same folder and re-enable it. To revert, disable Atlas, remove the dev path and enable your previous map plugin. There is no automatic updater in this distribution.
+For updates, disable Atlas, replace the extracted files in the same folder and re-enable it. To revert, disable Atlas, remove the dev path and enable your previous map plugin.
 
 ## Explore the map
 
